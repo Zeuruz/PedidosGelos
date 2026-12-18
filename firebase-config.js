@@ -1,4 +1,4 @@
-// RutaGo v12.1 · Configuración centralizada de Firebase
+// RutaGo v13 · Configuración centralizada de Firebase
 // Mientras FIREBASE_ENABLED sea false, todo funciona en modo local (offline/prueba) sin errores.
 // Cuando quieras conectar la nube en tiempo real, pega tus datos de Firebase aquí y cambia a true.
 
@@ -13,7 +13,7 @@ window.RUTAGO_FIREBASE_CONFIG = {
   appId: "PEGA_AQUI_TU_APP_ID"
 };
 
-// Pin núcleo de base (Doña GELOS, Chihuahua) — puedes ajustar las coordenadas exactas después
+// Pin núcleo de base (Doña GELOS, Chihuahua)
 window.DONA_GELOS_BASE = {
   name: "Doña GELOS (Base)",
   lat: 28.6330,

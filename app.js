@@ -11,7 +11,7 @@ function toast(msg) {
   const t = $("toast");
   t.textContent = msg;
   t.classList.remove("hidden");
-  setTimeout(() => t.classList.add("hidden"), 2500);
+  setTimeout(() => t.classList.add("hidden"), 2800);
 }
 
 function setDriver(name) {
@@ -61,6 +61,7 @@ function renderQueue() {
         ${o.tip > 0 ? ` · Propina: $${o.tip}` : ''}
         ${o.note ? `<br/>📝 ${o.note}` : ''}
       </div>
+      ${o.pendingNote ? `<div class="pending-glow">⚠️ PENDIENTE: ${o.pendingNote}</div>` : ''}
     </div>
   `).join("");
 }
@@ -110,6 +111,7 @@ function renderRoute() {
         Para: <strong>${o.recipientName}</strong> · ${o.payMethod.toUpperCase()}${o.tip > 0 ? ` · Propina: $${o.tip}` : ''}
         ${o.note ? `<br/>📝 ${o.note}` : ''}
       </div>
+      ${o.pendingNote ? `<div class="pending-glow">⚠️ PENDIENTE: ${o.pendingNote}</div>` : ''}
 
       <label class="fld-label" style="margin-top:8px;">Pago real al entregar:</label>
       <select id="paySel_${o.id}" onchange="onRoutePayChange('${o.id}', this.value)">
@@ -158,6 +160,16 @@ window.markDelivered = (id) => {
       const cash = Number($(`mixCash_${id}`)?.value || 0);
       const term = Number($(`mixTerm_${id}`)?.value || 0);
       const trans = Number($(`mixTrans_${id}`)?.value || 0);
+      const sum = cash + term + trans;
+      const expected = Number(o.amount || 0);
+      if (expected > 0 && Math.abs(sum - expected) > 0.01) {
+        const diff = expected - sum;
+        const msg = diff > 0
+          ? `Descuadre: faltan $${diff.toFixed(2)} para completar los $${expected.toFixed(2)} del pedido.`
+          : `Descuadre: sobran $${Math.abs(diff).toFixed(2)} respecto a los $${expected.toFixed(2)} del pedido.`;
+        toast(msg);
+        return;
+      }
       o.payBreakdown = { efectivo: cash, terminal: term, transferencia: trans };
     } else {
       delete o.payBreakdown;

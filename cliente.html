@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>RutaGo v12.1 · Enviar Pedido</title>
+  <title>RutaGo v13 · Enviar Pedido</title>
   <link rel="stylesheet" href="./styles.css" />
   <script src="./firebase-config.js"></script>
   <style>
@@ -52,16 +52,13 @@
 
     <div class="card">
       <h2>2. Datos del pedido</h2>
-      <label class="fld-label" for="businessName">Nombre del negocio o lugar</label>
+      <label class="fld-label" for="businessName">Nombre del negocio, oficina o casa</label>
       <input type="text" id="businessName" placeholder="Ej. Abarrotes Lupita / Oficina Central" />
 
       <label class="fld-label" for="recipientName">¿A nombre de quién va dirigido?</label>
       <input type="text" id="recipientName" placeholder="Ej. Juan Pérez · Área Ventas" />
 
-      <label class="fld-label" for="orderAmount">Monto aproximado del pedido ($ MXN)</label>
-      <input type="number" id="orderAmount" inputmode="decimal" placeholder="0" />
-
-      <label class="fld-label">Método de pago</label>
+      <label class="fld-label">Método de pago (el monto lo asigna Caja)</label>
       <div class="grid-4" id="payMethods">
         <button type="button" class="seg-btn active" data-pay="efectivo">💵 Efectivo</button>
         <button type="button" class="seg-btn" data-pay="terminal">💳 Tarjeta</button>
@@ -85,7 +82,7 @@
       </div>
 
       <label class="fld-label" for="orderNote">Nota rápida (opcional)</label>
-      <textarea id="orderNote" rows="2" placeholder="Ej. 2 pagos: $200 efectivo + tarjeta, en recepción, portón negro"></textarea>
+      <textarea id="orderNote" rows="2" placeholder="Ej. 2 pagos: efectivo + tarjeta, en recepción, portón negro"></textarea>
 
       <div style="margin-top:14px;">
         <button class="btn btn-ok" id="btnSendOrder">✅ Enviar pedido</button>
@@ -102,12 +99,12 @@
   <!-- Burbuja modal para ubicaciones cercanas -->
   <div id="nearbyModal" class="modal-backdrop hidden">
     <div class="modal-bubble">
-      <h3>📍 ¿Quieres usar esta ubicación?</h3>
-      <div class="modal-sub">Detectamos lugares guardados muy cerca de ti. Elige el correcto o añade tu ubicación actual como un negocio nuevo.</div>
+      <h3>📍 ¿Te encuentras en este lugar?</h3>
+      <div class="modal-sub">Elige tu ubicación o añade una nueva si estás en el local de enfrente o de al lado.</div>
       <div id="nearbyModalOptions"></div>
       <button type="button" class="modal-opt new-loc" id="btnUseNewLocation">
-        <span>➕ Añadir ubicación actual</span>
-        <span class="muted-paren">(negocio o ubicación nueva distinta)</span>
+        <span>➕ Añadir negocio / oficina / casa</span>
+        <span class="muted-paren">(ubicación nueva distinta)</span>
       </button>
       <button type="button" class="btn btn-ghost btn-sm" style="width:100%;margin-top:4px;" id="btnCloseNearbyModal">Cerrar</button>
     </div>
@@ -130,7 +127,7 @@
       setTimeout(() => t.classList.add("hidden"), 2500);
     }
 
-    $("modeBadge").textContent = window.RUTAGO_FIREBASE_ENABLED ? "Nube en vivo" : "Modo Local";
+    $("modeBadge").textContent = window.RUTAGO_FIREBASE_ENABLED ? "Nube en vivo" : "v13 Local";
 
     const savedBiz = localStorage.getItem("rutago_cli_biz");
     const savedRec = localStorage.getItem("rutago_cli_rec");
@@ -156,7 +153,7 @@
     function showNearbyBusinesses() {
       if (!coords) return;
       const pins = store.getJSON(store.KEYS.PINS, []);
-      const nearby = pins.filter(p => store.haversineMeters(coords.lat, coords.lng, p.lat, p.lng) <= 60);
+      const nearby = pins.filter(p => store.haversineMeters(coords.lat, coords.lng, p.lat, p.lng) <= 60).slice(0, 6);
       const box = $("nearbyBox");
       if (nearby.length === 0) {
         box.classList.add("hidden");
@@ -197,7 +194,7 @@
       $("businessName").value = "";
       $("businessName").focus();
       $("nearbyModal").classList.add("hidden");
-      toast("Escribe el nombre del nuevo negocio o lugar");
+      toast("Escribe el nombre del negocio, oficina o casa");
     });
 
     $("btnCloseNearbyModal").addEventListener("click", () => {
@@ -229,12 +226,11 @@
     $("btnSendOrder").addEventListener("click", () => {
       const biz = $("businessName").value.trim();
       const rec = $("recipientName").value.trim();
-      const amt = Number($("orderAmount").value || 0);
       const tip = wantsTip ? Number($("tipAmount").value || 0) : 0;
       const note = $("orderNote").value.trim();
 
       if (!biz || !rec) {
-        toast("Escribe el nombre del negocio y a nombre de quién va.");
+        toast("Escribe el nombre del lugar y a nombre de quién va.");
         return;
       }
       localStorage.setItem("rutago_cli_biz", biz);
@@ -257,10 +253,11 @@
         createdAt: Date.now(),
         businessName: biz,
         recipientName: rec,
-        amount: amt,
+        amount: 0,
         payMethod,
         tip,
         note,
+        pendingNote: "",
         lat: useCoords.lat,
         lng: useCoords.lng,
         status: "nuevo",
@@ -268,7 +265,7 @@
       });
       store.setJSON(store.KEYS.ORDERS, orders);
 
-      $("successMsg").textContent = `${biz} · Para: ${rec} · Pago: ${payMethod.toUpperCase()}${tip > 0 ? " · Propina: $" + tip : ""}`;
+      $("successMsg").textContent = `${biz} · Para: ${rec} · Pago: ${payMethod.toUpperCase()} · Monto: por asignar en Caja${tip > 0 ? " · Propina: $" + tip : ""}`;
       $("successCard").classList.remove("hidden");
       toast("Pedido registrado correctamente");
     });
@@ -276,7 +273,6 @@
     $("btnNewOrder").addEventListener("click", () => {
       if (!confirm("¿Estás seguro que quieres enviar otro pedido?")) return;
       $("successCard").classList.add("hidden");
-      $("orderAmount").value = "";
       $("orderNote").value = "";
     });
   </script>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RutaGo v12.1 · Caja Doña GELOS</title>
+  <title>RutaGo v13 · Caja Doña GELOS</title>
   <link rel="stylesheet" href="./styles.css" />
   <script src="./firebase-config.js"></script>
 </head>
@@ -12,7 +12,7 @@
     <div class="topbar">
       <div>
         <h1>🧾 Caja · Doña GELOS</h1>
-        <div class="sub">Control rápido para rotular bolsas y tickets</div>
+        <div class="sub">RutaGo v13 · Montos, bolsas y pendientes</div>
       </div>
       <button class="btn btn-ghost btn-sm" id="btnRefresh">↻ Actualizar</button>
     </div>
@@ -36,7 +36,7 @@
       const t = $("toast");
       t.textContent = msg;
       t.classList.remove("hidden");
-      setTimeout(() => t.classList.add("hidden"), 2200);
+      setTimeout(() => t.classList.add("hidden"), 2500);
     }
 
     function fmtTime(ts) {
@@ -53,14 +53,22 @@
       wrap.innerHTML = orders.map(o => `
         <div class="order-card ${o.status === 'rotulado' || o.status === 'entregado' ? 'done' : ''}">
           <div class="order-head">
-            <span class="order-title">🏢 ${o.businessName}</span>
+            <span class="order-title">🏢 ${o.businessName}${o.isSecondPart ? ' <span class="pill warn">2da parte</span>' : ''}</span>
             <span class="pill ${o.status === 'rotulado' ? 'ok' : o.status === 'nuevo' ? 'warn' : ''}">${o.status.toUpperCase()}</span>
           </div>
           <div class="order-meta">
-            <strong>Para:</strong> ${o.recipientName} · <strong>Hora:</strong> ${fmtTime(o.createdAt)}<br/>
-            <strong>Monto:</strong> $${o.amount || 0} · <strong>Pago:</strong> ${o.payMethod.toUpperCase()}${o.tip > 0 ? ` · <strong>Propina:</strong> $${o.tip}` : ''}
+            <strong>Para:</strong> ${o.recipientName} · <strong>Hora:</strong> ${fmtTime(o.createdAt)}
+            ${o.tip > 0 ? ` · <strong>Propina:</strong> $${o.tip}` : ''}
             ${o.note ? `<br/>📝 ${o.note}` : ''}
           </div>
+          ${o.pendingNote ? `<div class="pending-glow">⚠️ PENDIENTE: ${o.pendingNote}</div>` : ''}
+
+          <label class="fld-label">Total del ticket ($ MXN):</label>
+          <input type="number" inputmode="decimal" value="${o.amount || ''}" placeholder="Escribe el monto real" onchange="changeAmount('${o.id}', this.value)" />
+
+          <label class="fld-label">Alerta amarilla / pendiente (opcional):</label>
+          <input type="text" value="${(o.pendingNote || '').replace(/"/g, '&quot;')}" placeholder="Ej. Queda pendiente 1 burrito de deshebrada" onchange="changePending('${o.id}', this.value)" />
+
           <div class="grid-2" style="margin-top:8px;">
             <select onchange="changePay('${o.id}', this.value)">
               <option value="efectivo" ${o.payMethod==='efectivo'?'selected':''}>💵 Efectivo</option>
@@ -72,9 +80,32 @@
               ${o.status==='rotulado' ? '↩ Quitar marca' : '✅ Marcado en bolsa'}
             </button>
           </div>
+          <button class="btn btn-warn btn-sm" style="width:100%;margin-top:6px;" onclick="createSecondOrder('${o.id}')">
+            + 2da entrega / cobro aparte
+          </button>
         </div>
       `).join("");
     }
+
+    window.changeAmount = (id, val) => {
+      const orders = store.getJSON(store.KEYS.ORDERS, []);
+      const idx = orders.findIndex(o => o.id === id);
+      if (idx >= 0) {
+        orders[idx].amount = Number(val || 0);
+        store.setJSON(store.KEYS.ORDERS, orders);
+        toast("Monto guardado: $" + orders[idx].amount);
+      }
+    };
+
+    window.changePending = (id, val) => {
+      const orders = store.getJSON(store.KEYS.ORDERS, []);
+      const idx = orders.findIndex(o => o.id === id);
+      if (idx >= 0) {
+        orders[idx].pendingNote = val.trim();
+        store.setJSON(store.KEYS.ORDERS, orders);
+        render();
+      }
+    };
 
     window.changePay = (id, val) => {
       const orders = store.getJSON(store.KEYS.ORDERS, []);
@@ -91,11 +122,45 @@
       const orders = store.getJSON(store.KEYS.ORDERS, []);
       const idx = orders.findIndex(o => o.id === id);
       if (idx >= 0) {
-        orders[idx].status = orders[idx].status === "rotulado" ? "nuevo" : "rotulado";
+        const o = orders[idx];
+        if (o.status !== "rotulado" && (!o.amount || Number(o.amount) <= 0)) {
+          if (!confirm("Aún no pusiste el monto del ticket ($0). ¿Marcar bolsa de todos modos?")) return;
+        }
+        o.status = o.status === "rotulado" ? "nuevo" : "rotulado";
         store.setJSON(store.KEYS.ORDERS, orders);
-        toast(orders[idx].status === "rotulado" ? "Bolsa marcada como lista" : "Regresado a pendiente");
+        toast(o.status === "rotulado" ? "Bolsa marcada como lista" : "Regresado a pendiente");
         render();
       }
+    };
+
+    window.createSecondOrder = (id) => {
+      const orders = store.getJSON(store.KEYS.ORDERS, []);
+      const src = orders.find(o => o.id === id);
+      if (!src) return;
+      const reason = prompt("¿Qué se entrega / cobra aparte?", src.pendingNote || "Producto pendiente");
+      if (reason === null) return;
+      const amtStr = prompt("Monto aparte ($ MXN):", "0");
+      if (amtStr === null) return;
+      const amt = Number(amtStr || 0);
+      orders.push({
+        id: "ord_" + Date.now(),
+        createdAt: Date.now(),
+        businessName: src.businessName,
+        recipientName: src.recipientName,
+        amount: amt,
+        payMethod: src.payMethod,
+        tip: 0,
+        note: "2da entrega derivada de pedido anterior",
+        pendingNote: reason.trim() || "2da entrega / cobro aparte",
+        isSecondPart: true,
+        lat: src.lat,
+        lng: src.lng,
+        status: "nuevo",
+        driver: null
+      });
+      store.setJSON(store.KEYS.ORDERS, orders);
+      toast("2da entrega creada en cola con cobro aparte");
+      render();
     };
 
     $("btnRefresh").addEventListener("click", render);
