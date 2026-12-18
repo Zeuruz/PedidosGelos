@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>RutaGo v15.4 · Caja Doña GELOS</title>
+  <title>RutaGo v15.5 · Caja Doña GELOS</title>
   <meta name="theme-color" content="#0d0f14" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -20,9 +20,12 @@
     <div class="topbar">
       <div>
         <h1>🧾 Caja · Doña GELOS</h1>
-        <div class="sub">RutaGo v15.4 · Montos, bolsas y pendientes</div>
+        <div class="sub">RutaGo v15.5 · Montos, bolsas y pendientes</div>
       </div>
-      <button class="btn btn-ghost btn-sm" id="btnRefresh">↻ Actualizar</button>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+        <span class="live-clock" id="cajaClock">🕒 --:--:--</span>
+        <button class="btn btn-ghost btn-sm" id="btnRefresh">↻ Actualizar</button>
+      </div>
     </div>
 
     <div class="callout-yellow-glow">
@@ -43,6 +46,10 @@
       </div>
     </div>
 
+    <div class="card" id="cajaDriverSummaryCard">
+      <h2>📊 Resumen de Caja por fecha y repartidor</h2>
+      <div id="cajaDriverSummary" class="order-meta"></div>
+    </div>
     <div id="cajaOrders"></div>
   </div>
   <div id="toast" class="toast hidden"></div>
@@ -69,6 +76,21 @@
         wrap.innerHTML = `<div class="card"><div class="sub">Aún no hay pedidos en cola.</div></div>`;
         return;
       }
+      const hist = store.getJSON(store.KEYS.HISTORY, []);
+      const todayKey = dateKey(Date.now());
+      const todayHist = hist.filter(h => (h.dateStr || dateKey(h.deliveredAt || h.createdAt || Date.now())) === todayKey);
+      const byDriver = {};
+      [...orders, ...todayHist].forEach(item => {
+        const d = item.driver || "Sin asignar";
+        if (!byDriver[d]) byDriver[d] = { count: 0, total: 0 };
+        byDriver[d].count += 1;
+        byDriver[d].total += Number(item.amount || 0);
+      });
+      const sumEl = $("cajaDriverSummary");
+      if (sumEl) {
+        const rows = Object.entries(byDriver).map(([d, info]) => `👤 <strong>${d}</strong>: ${info.count} pedidos ($${info.total})`).join(" · ");
+        sumEl.innerHTML = `📅 <strong>${fmtLongDate(todayKey)}</strong><br/>` + (rows || "Sin registros hoy.");
+      }
       wrap.innerHTML = orders.map(o => `
         <div class="order-card ${o.status === 'rotulado' || o.status === 'entregado' ? 'done' : ''}">
           <div class="order-head">
@@ -76,7 +98,7 @@
             <span class="pill ${o.status === 'rotulado' ? 'ok' : o.status === 'nuevo' ? 'warn' : ''}">${o.status.toUpperCase()}</span>
           </div>
           <div class="order-meta">
-            <strong>Para:</strong> ${o.recipientName} · <strong>Hora:</strong> ${fmtTime(o.createdAt)}
+            <strong>Para:</strong> ${o.recipientName} · <strong>Repartidor:</strong> ${o.driver || "Sin asignar"} · <strong>Hora:</strong> ${fmtTime(o.createdAt)}
             ${o.tip > 0 ? ` · <strong>Propina:</strong> $${o.tip}` : ''}
             ${o.note ? `<br/>📝 ${o.note}` : ''}
           </div>
@@ -276,6 +298,19 @@
       });
     }
 
+        function fmtLongDate(key) {
+      const [y, m, d] = key.split("-").map(Number);
+      const dt = new Date(y, (m || 1) - 1, d || 1);
+      return dt.toLocaleDateString("es-MX", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+    }
+    function tickCajaClock() {
+      const el = $("cajaClock");
+      if (!el) return;
+      const now = new Date();
+      el.textContent = `🕒 ${now.toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit" })} · ${now.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+    }
+    setInterval(tickCajaClock, 1000);
+    tickCajaClock();
     $("btnRefresh").addEventListener("click", render);
     store.subscribeCloud(render);
     render();

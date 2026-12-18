@@ -233,3 +233,46 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); }
   color: #071324;
 }
 .slide-thumb.dragging { cursor: grabbing; }
+
+.live-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #a7f3d0;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hist-day-group {
+  margin-bottom: 12px;
+  border: 1px solid rgba(96, 165, 250, 0.28);
+  border-radius: 14px;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.hist-day-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(96, 165, 250, 0.14);
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  color: #dbeafe;
+  font-size: 12px;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+.hist-driver-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fbbf24;
+  margin: 8px 0 5px;
+  padding-left: 4px;
+}

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>RutaGo v15.4 · Repartidor</title>
+  <title>RutaGo v15.5 · Repartidor</title>
   <meta name="theme-color" content="#0d0f14" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -19,10 +19,13 @@
   <div class="page-wrap">
     <div class="topbar">
       <div>
-        <h1>🛵 RutaGo v15.4</h1>
+        <h1>🛵 RutaGo v15.5</h1>
         <div class="sub">Repartidor: <strong id="driverName">Carlos</strong></div>
       </div>
-      <button class="btn btn-ghost btn-sm" id="btnWifiSync">📶 Sync Wi-Fi</button>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+        <span class="live-clock" id="liveClock">🕒 --:--:--</span>
+        <button class="btn btn-ghost btn-sm" id="btnWifiSync">📶 Sync Wi-Fi</button>
+      </div>
     </div>
 
     <div class="card">
@@ -81,9 +84,14 @@
           </select>
         </div>
         <div id="historySummary" class="order-meta" style="margin-bottom:8px;"></div>
-        <button class="btn btn-primary btn-sm" id="btnExportCSV" style="width:100%;margin-bottom:10px;">
-          ⬇️ Exportar reporte CSV (Excel)
-        </button>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <button class="btn btn-primary btn-sm" id="btnExportCSV" style="width:100%;">
+            ⬇️ Exportar CSV
+          </button>
+          <button class="btn btn-danger btn-sm" id="btnClearHistory" style="width:100%;">
+            🗑️ Limpiar historial
+          </button>
+        </div>
         <div id="historyList"></div>
       </div>
     </div>

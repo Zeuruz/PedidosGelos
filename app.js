@@ -42,6 +42,22 @@ function fmtDateTime(ts) {
   });
 }
 
+function fmtLongDate(key) {
+  const [y, m, d] = key.split("-").map(Number);
+  const dt = new Date(y, (m || 1) - 1, d || 1);
+  return dt.toLocaleDateString("es-MX", { weekday: "long", day: "2-digit", month: "short", year: "numeric" });
+}
+function updateLiveClock() {
+  const el = $("liveClock");
+  if (!el) return;
+  const now = new Date();
+  const dStr = now.toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit" });
+  const tStr = now.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  el.textContent = `🕒 ${dStr} · ${tStr}`;
+}
+setInterval(updateLiveClock, 1000);
+updateLiveClock();
+
 function renderDrivers() {
   const drivers = getDrivers();
   const wrap = $("driversList");
@@ -365,29 +381,72 @@ function getFilteredHistory() {
 function renderHistory() {
   const list = getFilteredHistory();
   const s = sumOrders(list);
+  const activeDriverFilter = $("histDriverFilter").value;
   $("historySummary").innerHTML =
-    `Entregas: <strong>${list.length}</strong> · 💵 $${s.cash} · 💳 $${s.term} · 📲 $${s.trans} · Total: <strong>$${s.total}</strong> · ⭐ Propinas: $${s.tips}`;
+    `Entregas: <strong>${list.length}</strong> · 💵 $${s.cash} · 💳 $${s.term} · 📲 $${s.trans} · Total: <strong>$${s.total}</strong> · ⭐ Propinas: $${s.tips}` +
+    (activeDriverFilter !== "todos" ? `<br/>👤 Vista filtrada: <strong>${activeDriverFilter}</strong> (los pedidos de otros repartidores no se muestran aquí).` : '');
 
   const wrap = $("historyList");
   if (list.length === 0) {
     wrap.innerHTML = `<div class="sub">No hay entregas archivadas para este filtro.</div>`;
     return;
   }
-  wrap.innerHTML = list.map(o => `
-    <div class="order-card done">
-      <div class="order-head">
-        <span class="order-title">🏢 ${o.businessName}</span>
-        <span class="pill ok">$${o.amount || 0}</span>
+
+  const byDay = {};
+  list.forEach(o => {
+    const dKey = o.dateStr || dateKey(o.deliveredAt || o.createdAt || Date.now());
+    if (!byDay[dKey]) byDay[dKey] = [];
+    byDay[dKey].push(o);
+  });
+
+  const dayKeys = Object.keys(byDay).sort((a, b) => b.localeCompare(a));
+  wrap.innerHTML = dayKeys.map(dKey => {
+    const dayItems = byDay[dKey];
+    const daySum = sumOrders(dayItems);
+    const byDriver = {};
+    dayItems.forEach(o => {
+      const drv = o.driver || "Sin asignar";
+      if (!byDriver[drv]) byDriver[drv] = [];
+      byDriver[drv].push(o);
+    });
+    const driverBlocks = Object.keys(byDriver).sort().map(drv => {
+      const items = byDriver[drv];
+      const dSum = sumOrders(items);
+      const cards = items.map(o => `
+        <div class="order-card done">
+          <div class="order-head">
+            <span class="order-title">🏢 ${o.businessName}</span>
+            <span class="pill ok">$${o.amount || 0}</span>
+          </div>
+          <div class="order-meta">
+            👤 <strong>${drv}</strong> · Para: ${o.recipientName}<br/>
+            🕒 ${fmtDateTime(o.deliveredAt || o.createdAt)} · ${o.payMethod.toUpperCase()}
+            ${o.tip > 0 ? ` · Propina: $${o.tip}` : ''}
+            ${o.note ? `<br/>📝 ${o.note}` : ''}
+          </div>
+        </div>
+      `).join("");
+      return `<div class="hist-driver-sub">👤 ${drv} · ${items.length} pedidos · $${dSum.total}</div>` + cards;
+    }).join("");
+
+    return `
+      <div class="hist-day-group">
+        <div class="hist-day-header">
+          <span>📅 ${fmtLongDate(dKey)}</span>
+          <span class="pill ok">${dayItems.length} · $${daySum.total}</span>
+        </div>
+        ${driverBlocks}
       </div>
-      <div class="order-meta">
-        👤 <strong>${o.driver || "Sin asignar"}</strong> · Para: ${o.recipientName}<br/>
-        🕒 ${fmtDateTime(o.deliveredAt || o.createdAt)} · ${o.payMethod.toUpperCase()}
-        ${o.tip > 0 ? ` · Propina: $${o.tip}` : ''}
-        ${o.note ? `<br/>📝 ${o.note}` : ''}
-      </div>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 }
+
+$("btnClearHistory")?.addEventListener("click", () => {
+  if (!confirm("¿Limpiar todo el historial archivado? (Recomendación: exporta CSV antes si necesitas respaldo)")) return;
+  store.setJSON(store.KEYS.HISTORY, []);
+  toast("Historial limpiado");
+  renderHistory();
+});
 
 $("histDateFilter").addEventListener("change", renderHistory);
 $("histDriverFilter").addEventListener("change", renderHistory);
