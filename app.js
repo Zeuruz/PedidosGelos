@@ -59,6 +59,7 @@ function renderQueue() {
       <div class="order-meta">
         Para: <strong>${o.recipientName}</strong> · $${o.amount || 0} · ${o.payMethod.toUpperCase()}
         ${o.tip > 0 ? ` · Propina: $${o.tip}` : ''}
+        ${o.note ? `<br/>📝 ${o.note}` : ''}
       </div>
     </div>
   `).join("");
@@ -97,7 +98,9 @@ function renderRoute() {
     el.innerHTML = `<div class="sub">No tienes pedidos activos en ruta.</div>`;
     return;
   }
-  el.innerHTML = orders.map(o => `
+  el.innerHTML = orders.map(o => {
+    const isMixed = o.payMethod === "mixto";
+    return `
     <div class="order-card">
       <div class="order-head">
         <span class="order-title">🏢 ${o.businessName}</span>
@@ -107,21 +110,62 @@ function renderRoute() {
         Para: <strong>${o.recipientName}</strong> · ${o.payMethod.toUpperCase()}${o.tip > 0 ? ` · Propina: $${o.tip}` : ''}
         ${o.note ? `<br/>📝 ${o.note}` : ''}
       </div>
+
+      <label class="fld-label" style="margin-top:8px;">Pago real al entregar:</label>
+      <select id="paySel_${o.id}" onchange="onRoutePayChange('${o.id}', this.value)">
+        <option value="efectivo" ${o.payMethod==='efectivo'?'selected':''}>💵 Efectivo</option>
+        <option value="terminal" ${o.payMethod==='terminal'?'selected':''}>💳 Tarjeta / Terminal</option>
+        <option value="transferencia" ${o.payMethod==='transferencia'?'selected':''}>📲 Transferencia</option>
+        <option value="mixto" ${o.payMethod==='mixto'?'selected':''}>🔀 Mixto (desglosar)</option>
+      </select>
+
+      <div id="mixBox_${o.id}" class="${isMixed ? '' : 'hidden'}" style="margin-top:8px;">
+        <div class="grid-2" style="gap:6px;">
+          <input type="number" id="mixCash_${o.id}" inputmode="decimal" placeholder="Efectivo $" value="${o.payBreakdown?.efectivo || ''}" />
+          <input type="number" id="mixTerm_${o.id}" inputmode="decimal" placeholder="Tarjeta $" value="${o.payBreakdown?.terminal || ''}" />
+        </div>
+        <input type="number" id="mixTrans_${o.id}" inputmode="decimal" placeholder="Transferencia $ (opcional)" style="margin-top:6px;" value="${o.payBreakdown?.transferencia || ''}" />
+      </div>
+
       <div class="grid-2" style="margin-top:8px;">
         <a class="btn btn-ghost btn-sm" style="width:100%;text-decoration:none;" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}&travelmode=driving">🗺️ Abrir Maps</a>
         <button class="btn btn-ok btn-sm" style="width:100%;" onclick="markDelivered('${o.id}')">✅ Entregar</button>
       </div>
-    </div>
-  `).join("");
+    </div>`;
+  }).join("");
 }
+
+window.onRoutePayChange = (id, val) => {
+  const mixBox = $(`mixBox_${id}`);
+  if (mixBox) mixBox.classList.toggle("hidden", val !== "mixto");
+  const orders = store.getJSON(store.KEYS.ORDERS, []);
+  const idx = orders.findIndex(o => o.id === id);
+  if (idx >= 0) {
+    orders[idx].payMethod = val;
+    store.setJSON(store.KEYS.ORDERS, orders);
+  }
+};
 
 window.markDelivered = (id) => {
   const orders = store.getJSON(store.KEYS.ORDERS, []);
   const idx = orders.findIndex(o => o.id === id);
   if (idx >= 0) {
-    orders[idx].status = "entregado";
+    const o = orders[idx];
+    const sel = $(`paySel_${id}`);
+    if (sel) o.payMethod = sel.value;
+
+    if (o.payMethod === "mixto") {
+      const cash = Number($(`mixCash_${id}`)?.value || 0);
+      const term = Number($(`mixTerm_${id}`)?.value || 0);
+      const trans = Number($(`mixTrans_${id}`)?.value || 0);
+      o.payBreakdown = { efectivo: cash, terminal: term, transferencia: trans };
+    } else {
+      delete o.payBreakdown;
+    }
+
+    o.status = "entregado";
     store.setJSON(store.KEYS.ORDERS, orders);
-    toast("Entrega confirmada");
+    toast("Entrega confirmada y registrada en Cuentas");
     renderAll();
   }
 };
@@ -137,21 +181,31 @@ $("btnFinishRoute").addEventListener("click", () => {
 function renderAccounts() {
   const delivered = store.getJSON(store.KEYS.ORDERS, [])
     .filter(o => o.status === "entregado" && o.driver === currentDriver);
-  let cash = 0, term = 0, trans = 0, mixed = 0, tips = 0;
+  let cash = 0, term = 0, trans = 0, mixedUnassigned = 0, tips = 0;
   delivered.forEach(o => {
     const a = Number(o.amount || 0);
     tips += Number(o.tip || 0);
     if (o.payMethod === "efectivo") cash += a;
     else if (o.payMethod === "terminal") term += a;
     else if (o.payMethod === "transferencia") trans += a;
-    else mixed += a;
+    else if (o.payMethod === "mixto") {
+      if (o.payBreakdown) {
+        cash += Number(o.payBreakdown.efectivo || 0);
+        term += Number(o.payBreakdown.terminal || 0);
+        trans += Number(o.payBreakdown.transferencia || 0);
+      } else {
+        mixedUnassigned += a;
+      }
+    }
   });
+  const total = cash + term + trans + mixedUnassigned;
   $("accountsSummary").innerHTML = `
     Entregados: <strong>${delivered.length}</strong><br/>
     💵 Efectivo: <strong>$${cash}</strong><br/>
     💳 Tarjeta/Terminal: <strong>$${term}</strong><br/>
     📲 Transferencia: <strong>$${trans}</strong><br/>
-    🔀 Mixto: <strong>$${mixed}</strong><br/>
+    ${mixedUnassigned > 0 ? `🔀 Mixto sin desglosar: <strong>$${mixedUnassigned}</strong><br/>` : ''}
+    📊 Total pedidos: <strong>$${total}</strong><br/>
     ⭐ Propinas (aparte): <strong>$${tips}</strong>
   `;
 }
