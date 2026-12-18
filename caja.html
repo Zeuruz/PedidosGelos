@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>RutaGo v15.5 · Caja Doña GELOS</title>
+  <title>RutaGo v15.6 · Caja Doña GELOS</title>
   <meta name="theme-color" content="#0d0f14" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -20,7 +20,7 @@
     <div class="topbar">
       <div>
         <h1>🧾 Caja · Doña GELOS</h1>
-        <div class="sub">RutaGo v15.5 · Montos, bolsas y pendientes</div>
+        <div class="sub">RutaGo v15.6 · Montos, bolsas y pendientes</div>
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
         <span class="live-clock" id="cajaClock">🕒 --:--:--</span>
@@ -212,7 +212,7 @@
       render();
     };
 
-        window.archiveToHistory = (id) => {
+    window.archiveToHistory = (id) => {
       const orders = store.getJSON(store.KEYS.ORDERS, []);
       const target = orders.find(o => o.id === id);
       if (!target) return;
@@ -236,7 +236,6 @@
       const d = new Date(ts);
       return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     }
-
 
     function initCajaSlides() {
       document.querySelectorAll(".slide-track[data-slide-action='caja-history']").forEach(track => {
@@ -298,7 +297,7 @@
       });
     }
 
-        function fmtLongDate(key) {
+    function fmtLongDate(key) {
       const [y, m, d] = key.split("-").map(Number);
       const dt = new Date(y, (m || 1) - 1, d || 1);
       return dt.toLocaleDateString("es-MX", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });

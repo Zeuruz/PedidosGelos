@@ -276,3 +276,41 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent); }
   margin: 8px 0 5px;
   padding-left: 4px;
 }
+
+.slide-track.danger-track {
+  background: rgba(248, 113, 113, 0.14);
+  border-color: rgba(248, 113, 113, 0.55);
+}
+.slide-track.danger-track .slide-fill {
+  background: rgba(248, 113, 113, 0.36);
+}
+.slide-track.danger-track .slide-thumb {
+  background: var(--danger);
+  color: #260707;
+}
+.stepper-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.step-pill {
+  padding: 8px 6px;
+  border-radius: 12px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--card-border);
+  color: var(--muted);
+}
+.step-pill.active {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+  color: var(--text);
+}
+.step-pill.done {
+  background: var(--ok-bg);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: var(--ok);
+}

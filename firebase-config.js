@@ -1,4 +1,4 @@
-// RutaGo v15 · Configuración centralizada de Firebase Firestore (ACTIVADO)
+// RutaGo v15.6 · Configuración centralizada de Firebase Firestore (ACTIVADO)
 
 window.RUTAGO_FIREBASE_ENABLED = true;
 

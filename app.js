@@ -441,12 +441,37 @@ function renderHistory() {
   }).join("");
 }
 
-$("btnClearHistory")?.addEventListener("click", () => {
-  if (!confirm("¿Limpiar todo el historial archivado? (Recomendación: exporta CSV antes si necesitas respaldo)")) return;
-  store.setJSON(store.KEYS.HISTORY, []);
-  toast("Historial limpiado");
+function executeHistoryDelete(resetFn) {
+  const dateF = $("histDateFilter").value;
+  const drvF = $("histDriverFilter").value;
+  const today = dateKey(Date.now());
+  const yest = dateKey(Date.now() - 86400000);
+
+  let scopeLabel = "todo el historial";
+  if (dateF === "hoy") scopeLabel = "el historial de hoy";
+  else if (dateF === "ayer") scopeLabel = "el historial de ayer";
+  if (drvF !== "todos") scopeLabel += ` de ${drvF}`;
+
+  if (!confirm(`¿Estás seguro que quieres eliminar ${scopeLabel}? (Tip: exporta CSV antes si necesitas respaldo)`)) {
+    if (typeof resetFn === "function") resetFn();
+    return;
+  }
+
+  const hist = store.getJSON(store.KEYS.HISTORY, []);
+  const remaining = hist.filter(o => {
+    const d = o.dateStr || dateKey(o.deliveredAt || o.createdAt || Date.now());
+    const matchDate = dateF === "todos" || (dateF === "hoy" && d === today) || (dateF === "ayer" && d === yest);
+    const matchDriver = drvF === "todos" || o.driver === drvF;
+    return !(matchDate && matchDriver);
+  });
+
+  store.setJSON(store.KEYS.HISTORY, remaining);
+  toast(`Eliminado: ${scopeLabel}`);
   renderHistory();
-});
+  if (typeof resetFn === "function") resetFn();
+}
+
+$("btnClearHistory")?.addEventListener("click", () => executeHistoryDelete());
 
 $("histDateFilter").addEventListener("change", renderHistory);
 $("histDriverFilter").addEventListener("change", renderHistory);
@@ -555,6 +580,13 @@ function initSlideControls(root = document) {
         setTimeout(() => {
           if (action === "deliver") window.markDelivered(id);
           else if (action === "history") window.moveOrderToHistory({ stopPropagation: () => {} }, id);
+          else if (action === "delete-history") {
+            fired = false;
+            executeHistoryDelete(() => {
+              currentX = 0;
+              resetPos();
+            });
+          }
         }, 120);
       } else {
         currentX = 0;
