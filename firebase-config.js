@@ -53,10 +53,3 @@ window.RutaGoStore = {
     return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 };
-```[cite: 59]
-
-### Qué verificar después del commit
-1. Espera 1–2 minutos a que GitHub Pages publique el cambio y recarga fuerte (**`Ctrl + Shift + R`** en PC o borra `zeuruz.github.io` en Safari en iPhone).
-2. En **`cliente.html`**, la etiqueta de arriba a la derecha debe cambiar automáticamente de **`v14.1 Local`** a **`Nube en vivo`**[cite: 54].
-
-Cuando te aparezca **`Nube en vivo`**, avísame si quieres que conectemos la lectura/escritura en tiempo real de Firestore (`onSnapshot` / `setDoc`) sobre `orders`, `pins` y `history` para que los pedidos viajen al instante entre el celular del cliente, Caja y los repartidores.
