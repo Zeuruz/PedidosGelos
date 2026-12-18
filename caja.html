@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RutaGo · Caja Doña GELOS</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./firebase-config.js"></script>
+</head>
+<body>
+  <div class="page-wrap">
+    <div class="topbar">
+      <div>
+        <h1>🧾 Caja · Doña GELOS</h1>
+        <div class="sub">Control rápido para rotular bolsas y tickets</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="btnRefresh">↻ Actualizar</button>
+    </div>
+
+    <div class="card">
+      <div class="nav-links">
+        <a href="./index.html">Ir a Repartidor</a>
+        <a href="./cliente.html">Ver link Clientes</a>
+      </div>
+    </div>
+
+    <div id="cajaOrders"></div>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const store = window.RutaGoStore;
+
+    function toast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 2200);
+    }
+
+    function fmtTime(ts) {
+      return new Date(ts).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function render() {
+      const orders = store.getJSON(store.KEYS.ORDERS, []).sort((a, b) => a.createdAt - b.createdAt);
+      const wrap = $("cajaOrders");
+      if (orders.length === 0) {
+        wrap.innerHTML = `<div class="card"><div class="sub">Aún no hay pedidos en cola.</div></div>`;
+        return;
+      }
+      wrap.innerHTML = orders.map(o => `
+        <div class="order-card ${o.status === 'rotulado' || o.status === 'entregado' ? 'done' : ''}">
+          <div class="order-head">
+            <span class="order-title">🏢 ${o.businessName}</span>
+            <span class="pill ${o.status === 'rotulado' ? 'ok' : o.status === 'nuevo' ? 'warn' : ''}">${o.status.toUpperCase()}</span>
+          </div>
+          <div class="order-meta">
+            <strong>Para:</strong> ${o.recipientName} · <strong>Hora:</strong> ${fmtTime(o.createdAt)}<br/>
+            <strong>Monto:</strong> $${o.amount || 0} · <strong>Pago:</strong> ${o.payMethod.toUpperCase()}${o.tip > 0 ? ` · <strong>Propina:</strong> $${o.tip}` : ''}
+            ${o.note ? `<br/>📝 ${o.note}` : ''}
+          </div>
+          <div class="grid-2" style="margin-top:8px;">
+            <select onchange="changePay('${o.id}', this.value)">
+              <option value="efectivo" ${o.payMethod==='efectivo'?'selected':''}>💵 Efectivo</option>
+              <option value="terminal" ${o.payMethod==='terminal'?'selected':''}>💳 Tarjeta</option>
+              <option value="transferencia" ${o.payMethod==='transferencia'?'selected':''}>📲 Transf.</option>
+              <option value="mixto" ${o.payMethod==='mixto'?'selected':''}>🔀 Mixto</option>
+            </select>
+            <button class="btn ${o.status==='rotulado'?'btn-ghost':'btn-ok'} btn-sm" style="width:100%;" onclick="toggleLabel('${o.id}')">
+              ${o.status==='rotulado' ? '↩ Quitar marca' : '✅ Marcado en bolsa'}
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.changePay = (id, val) => {
+      const orders = store.getJSON(store.KEYS.ORDERS, []);
+      const idx = orders.findIndex(o => o.id === id);
+      if (idx >= 0) {
+        orders[idx].payMethod = val;
+        store.setJSON(store.KEYS.ORDERS, orders);
+        toast("Método de pago actualizado");
+        render();
+      }
+    };
+
+    window.toggleLabel = (id) => {
+      const orders = store.getJSON(store.KEYS.ORDERS, []);
+      const idx = orders.findIndex(o => o.id === id);
+      if (idx >= 0) {
+        orders[idx].status = orders[idx].status === "rotulado" ? "nuevo" : "rotulado";
+        store.setJSON(store.KEYS.ORDERS, orders);
+        toast(orders[idx].status === "rotulado" ? "Bolsa marcada como lista" : "Regresado a pendiente");
+        render();
+      }
+    };
+
+    $("btnRefresh").addEventListener("click", render);
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RutaGo · Enviar Pedido</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./firebase-config.js"></script>
+</head>
+<body>
+  <div class="page-wrap">
+    <div class="topbar">
+      <div>
+        <h1>📍 Registrar mi pedido</h1>
+        <div class="sub">Doña GELOS · Envío directo al repartidor</div>
+      </div>
+      <span class="pill" id="modeBadge">Local</span>
+    </div>
+
+    <div class="card">
+      <h2>1. Tu ubicación</h2>
+      <button class="btn btn-primary" id="btnGetGPS">📍 Usar mi ubicación actual</button>
+      <div id="gpsStatus" class="sub" style="margin-top:8px;">Toca el botón para capturar tu punto exacto sin escribir dirección.</div>
+      <div id="nearbyBox" class="nearby-list hidden"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Datos del pedido</h2>
+      <label class="fld-label" for="businessName">Nombre del negocio o lugar</label>
+      <input type="text" id="businessName" placeholder="Ej. Abarrotes Lupita / Oficina Central" />
+
+      <label class="fld-label" for="recipientName">¿A nombre de quién va dirigido?</label>
+      <input type="text" id="recipientName" placeholder="Ej. Juan Pérez · Área Ventas" />
+
+      <label class="fld-label" for="orderAmount">Monto aproximado del pedido ($ MXN)</label>
+      <input type="number" id="orderAmount" inputmode="decimal" placeholder="0" />
+
+      <label class="fld-label">Método de pago</label>
+      <div class="grid-4" id="payMethods">
+        <button type="button" class="seg-btn active" data-pay="efectivo">💵 Efectivo</button>
+        <button type="button" class="seg-btn" data-pay="terminal">💳 Tarjeta</button>
+        <button type="button" class="seg-btn" data-pay="transferencia">📲 Transf.</button>
+        <button type="button" class="seg-btn" data-pay="mixto">🔀 Mixto</button>
+      </div>
+
+      <label class="fld-label">¿Deseas agregar propina?</label>
+      <div class="grid-2" id="tipToggle">
+        <button type="button" class="seg-btn active" data-tip="no">No</button>
+        <button type="button" class="seg-btn" data-tip="si">Sí</button>
+      </div>
+      <div id="tipAmountWrap" class="hidden" style="margin-top:8px;">
+        <div class="grid-4" style="margin-bottom:6px;">
+          <button type="button" class="seg-btn tip-quick" data-amt="10">$10</button>
+          <button type="button" class="seg-btn tip-quick" data-amt="20">$20</button>
+          <button type="button" class="seg-btn tip-quick" data-amt="30">$30</button>
+          <button type="button" class="seg-btn tip-quick" data-amt="50">$50</button>
+        </div>
+        <input type="number" id="tipAmount" inputmode="decimal" placeholder="Otra cantidad ($)" />
+      </div>
+
+      <label class="fld-label" for="orderNote">Nota rápida (opcional)</label>
+      <textarea id="orderNote" rows="2" placeholder="Ej. En recepción, portón negro, llamar al llegar"></textarea>
+
+      <div style="margin-top:14px;">
+        <button class="btn btn-ok" id="btnSendOrder">✅ Enviar pedido</button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="successCard">
+      <h2>🎉 ¡Pedido enviado!</h2>
+      <p class="sub" id="successMsg" style="margin-bottom:10px;"></p>
+      <button class="btn btn-ghost" id="btnNewOrder">Enviar otro pedido</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    let coords = null;
+    let payMethod = "efectivo";
+    let wantsTip = false;
+    const store = window.RutaGoStore;
+
+    function toast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 2500);
+    }
+
+    $("modeBadge").textContent = window.RUTAGO_FIREBASE_ENABLED ? "Nube en vivo" : "Modo Local";
+
+    const savedBiz = localStorage.getItem("rutago_cli_biz");
+    const savedRec = localStorage.getItem("rutago_cli_rec");
+    if (savedBiz) $("businessName").value = savedBiz;
+    if (savedRec) $("recipientName").value = savedRec;
+
+    $("btnGetGPS").addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        $("gpsStatus").textContent = "Tu navegador no permite obtener GPS.";
+        return;
+      }
+      $("gpsStatus").textContent = "Obteniendo tu ubicación exacta...";
+      navigator.geolocation.getCurrentPosition((pos) => {
+        coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        $("gpsStatus").textContent = `Ubicación lista: ${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`;
+        showNearbyBusinesses();
+      }, () => {
+        $("gpsStatus").textContent = "No se pudo obtener GPS. Activa el permiso de ubicación en tu navegador.";
+      }, { enableHighAccuracy: true, timeout: 10000 });
+    });
+
+    function showNearbyBusinesses() {
+      if (!coords) return;
+      const pins = store.getJSON(store.KEYS.PINS, []);
+      const nearby = pins.filter(p => store.haversineMeters(coords.lat, coords.lng, p.lat, p.lng) <= 60);
+      const box = $("nearbyBox");
+      if (nearby.length === 0) {
+        box.classList.add("hidden");
+        return;
+      }
+      box.innerHTML = `<div class="sub">Negocios cercanos detectados (toca para seleccionar):</div>` +
+        nearby.map(p => `<div class="nearby-item" data-name="${p.name}"><span>🏢 ${p.name}</span><span class="pill ok">Usar</span></div>`).join("");
+      box.classList.remove("hidden");
+      box.querySelectorAll(".nearby-item").forEach(el => {
+        el.addEventListener("click", () => {
+          $("businessName").value = el.dataset.name;
+          toast("Negocio seleccionado: " + el.dataset.name);
+        });
+      });
+    }
+
+    document.querySelectorAll("#payMethods .seg-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#payMethods .seg-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        payMethod = btn.dataset.pay;
+      });
+    });
+
+    document.querySelectorAll("#tipToggle .seg-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#tipToggle .seg-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        wantsTip = btn.dataset.tip === "si";
+        $("tipAmountWrap").classList.toggle("hidden", !wantsTip);
+        if (!wantsTip) $("tipAmount").value = "";
+      });
+    });
+
+    document.querySelectorAll(".tip-quick").forEach(btn => {
+      btn.addEventListener("click", () => { $("tipAmount").value = btn.dataset.amt; });
+    });
+
+    $("btnSendOrder").addEventListener("click", () => {
+      const biz = $("businessName").value.trim();
+      const rec = $("recipientName").value.trim();
+      const amt = Number($("orderAmount").value || 0);
+      const tip = wantsTip ? Number($("tipAmount").value || 0) : 0;
+      const note = $("orderNote").value.trim();
+
+      if (!biz || !rec) {
+        toast("Escribe el nombre del negocio y a nombre de quién va.");
+        return;
+      }
+      localStorage.setItem("rutago_cli_biz", biz);
+      localStorage.setItem("rutago_cli_rec", rec);
+
+      const useCoords = coords || { lat: window.DONA_GELOS_BASE.lat, lng: window.DONA_GELOS_BASE.lng };
+
+      const pins = store.getJSON(store.KEYS.PINS, []);
+      const exists = pins.find(p => p.name.toLowerCase() === biz.toLowerCase() || store.haversineMeters(useCoords.lat, useCoords.lng, p.lat, p.lng) <= 60);
+      if (!exists) {
+        pins.push({ id: "pin_" + Date.now(), name: biz, lat: useCoords.lat, lng: useCoords.lng, icon: "🏢" });
+        store.setJSON(store.KEYS.PINS, pins);
+      }
+
+      const orders = store.getJSON(store.KEYS.ORDERS, []);
+      orders.push({
+        id: "ord_" + Date.now(),
+        createdAt: Date.now(),
+        businessName: biz,
+        recipientName: rec,
+        amount: amt,
+        payMethod,
+        tip,
+        note,
+        lat: useCoords.lat,
+        lng: useCoords.lng,
+        status: "nuevo",
+        driver: null
+      });
+      store.setJSON(store.KEYS.ORDERS, orders);
+
+      $("successMsg").textContent = `${biz} · Para: ${rec} · Pago: ${payMethod.toUpperCase()}${tip > 0 ? " · Propina: $" + tip : ""}`;
+      $("successCard").classList.remove("hidden");
+      toast("Pedido registrado correctamente");
+    });
+
+    $("btnNewOrder").addEventListener("click", () => {
+      $("successCard").classList.add("hidden");
+      $("orderAmount").value = "";
+      $("orderNote").value = "";
+    });
+  </script>
+</body>
+</html>
