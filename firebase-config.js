@@ -2,15 +2,17 @@
 // Mientras FIREBASE_ENABLED sea false, todo funciona en modo local (offline/prueba) sin errores.
 // Cuando quieras conectar la nube en tiempo real, pega tus datos de Firebase aquí y cambia a true.
 
-window.RUTAGO_FIREBASE_ENABLED = false;
+// RutaGo v14.1 Universal · Configuración centralizada de Firebase (ACTIVADO)
+
+window.RUTAGO_FIREBASE_ENABLED = true;
 
 window.RUTAGO_FIREBASE_CONFIG = {
-  apiKey: "PEGA_AQUI_TU_API_KEY",
-  authDomain: "PEGA_AQUI_TU_PROJECT_ID.firebaseapp.com",
-  projectId: "PEGA_AQUI_TU_PROJECT_ID",
-  storageBucket: "PEGA_AQUI_TU_PROJECT_ID.firebasestorage.app",
-  messagingSenderId: "PEGA_AQUI_TU_SENDER_ID",
-  appId: "PEGA_AQUI_TU_APP_ID"
+  apiKey: "AIzaSyBIfq3A2f53P7gMnoCc4SuXpEN7adcHwOI",
+  authDomain: "rutago-gelos.firebaseapp.com",
+  projectId: "rutago-gelos",
+  storageBucket: "rutago-gelos.firebasestorage.app",
+  messagingSenderId: "99517315646",
+  appId: "1:99517315646:web:38445781c60c272fa86f6f"
 };
 
 // Pin núcleo de base (Doña GELOS, Chihuahua)
@@ -51,3 +53,10 @@ window.RutaGoStore = {
     return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 };
+```[cite: 59]
+
+### Qué verificar después del commit
+1. Espera 1–2 minutos a que GitHub Pages publique el cambio y recarga fuerte (**`Ctrl + Shift + R`** en PC o borra `zeuruz.github.io` en Safari en iPhone).
+2. En **`cliente.html`**, la etiqueta de arriba a la derecha debe cambiar automáticamente de **`v14.1 Local`** a **`Nube en vivo`**[cite: 54].
+
+Cuando te aparezca **`Nube en vivo`**, avísame si quieres que conectemos la lectura/escritura en tiempo real de Firestore (`onSnapshot` / `setDoc`) sobre `orders`, `pins` y `history` para que los pedidos viajen al instante entre el celular del cliente, Caja y los repartidores.
