@@ -1,4 +1,4 @@
-const CACHE_NAME = "rutago-v14-1-shell";
+const CACHE_NAME = "rutago-v15-shell";
 const ASSETS = [
   "./",
   "./index.html",
@@ -28,7 +28,7 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = e.request.url;
-  if (url.includes("firestore.googleapis.com") || url.includes("firebase")) return;
+  if (url.includes("firestore.googleapis.com") || url.includes("firebase") || url.includes("gstatic.com")) return;
   e.respondWith(
     caches.match(e.request).then((cached) => {
       return cached || fetch(e.request).then((resp) => {

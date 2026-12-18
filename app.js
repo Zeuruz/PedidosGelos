@@ -398,4 +398,5 @@ function renderAll() {
 
 renderDrivers();
 $("driverName").textContent = currentDriver;
+store.subscribeCloud(renderAll);
 renderAll();

@@ -1,7 +1,7 @@
 {
-  "name": "RutaGo v14.1 · Entregas Inteligentes",
+  "name": "RutaGo v15 · Entregas Inteligentes",
   "short_name": "RutaGo",
-  "description": "Sistema offline-first de entregas con triangulación Cliente · Caja · Repartidor.",
+  "description": "Sistema offline-first de entregas en vivo con Cliente · Caja · Repartidor.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

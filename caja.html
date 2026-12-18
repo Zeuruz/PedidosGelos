@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>RutaGo v14.1 · Caja Doña GELOS</title>
+  <title>RutaGo v15 · Caja Doña GELOS</title>
   <meta name="theme-color" content="#0d0f14" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -20,7 +20,7 @@
     <div class="topbar">
       <div>
         <h1>🧾 Caja · Doña GELOS</h1>
-        <div class="sub">RutaGo v14.1 · Montos, bolsas y pendientes</div>
+        <div class="sub">RutaGo v15 · Montos, bolsas y pendientes</div>
       </div>
       <button class="btn btn-ghost btn-sm" id="btnRefresh">↻ Actualizar</button>
     </div>
@@ -183,6 +183,7 @@
     };
 
     $("btnRefresh").addEventListener("click", render);
+    store.subscribeCloud(render);
     render();
   </script>
 </body>
