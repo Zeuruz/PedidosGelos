@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>RutaGo v15.3 · Enviar Pedido</title>
+  <title>RutaGo v15.4 · Enviar Pedido</title>
   <meta name="theme-color" content="#0d0f14" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -53,7 +53,7 @@
         <h1>📍 Registrar mi pedido</h1>
         <div class="sub">Doña GELOS · Envío directo al repartidor</div>
       </div>
-      <span class="pill" id="modeBadge">v15.3 Local</span>
+      <span class="pill" id="modeBadge">v15.4 Local</span>
     </div>
 
     <div id="formWrap">
@@ -164,7 +164,7 @@
       setTimeout(() => t.classList.add("hidden"), 2500);
     }
 
-    $("modeBadge").textContent = window.RUTAGO_FIREBASE_ENABLED ? "Nube en vivo" : "v15.3 Local";
+    $("modeBadge").textContent = window.RUTAGO_FIREBASE_ENABLED ? "Nube en vivo" : "v15.4 Local";
     store.subscribeCloud(() => {});
 
     const savedBiz = localStorage.getItem("rutago_cli_biz");

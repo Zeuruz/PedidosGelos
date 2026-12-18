@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>RutaGo v15.3 · Caja Doña GELOS</title>
+  <title>RutaGo v15.4 · Caja Doña GELOS</title>
   <meta name="theme-color" content="#0d0f14" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -20,7 +20,7 @@
     <div class="topbar">
       <div>
         <h1>🧾 Caja · Doña GELOS</h1>
-        <div class="sub">RutaGo v15.3 · Montos, bolsas y pendientes</div>
+        <div class="sub">RutaGo v15.4 · Montos, bolsas y pendientes</div>
       </div>
       <button class="btn btn-ghost btn-sm" id="btnRefresh">↻ Actualizar</button>
     </div>
@@ -103,12 +103,15 @@
             <button class="btn btn-warn btn-sm" style="width:100%;" onclick="createSecondOrder('${o.id}')">
               + 2da entrega / cobro aparte
             </button>
-            <button class="btn btn-ghost btn-sm" style="width:100%;" onclick="archiveToHistory('${o.id}')">
-              📁 Pasar a Historial
-            </button>
+            <div class="slide-track ghost-track" data-slide-action="caja-history" data-order-id="${o.id}">
+              <div class="slide-fill"></div>
+              <span class="slide-label">Desliza → Historial</span>
+              <div class="slide-thumb">📁</div>
+            </div>
           </div>
         </div>
       `).join("");
+      initCajaSlides();
     }
 
     window.changeAmount = (id, val) => {
@@ -210,6 +213,67 @@
     function dateKey(ts) {
       const d = new Date(ts);
       return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+
+    function initCajaSlides() {
+      document.querySelectorAll(".slide-track[data-slide-action='caja-history']").forEach(track => {
+        if (track.dataset.bound === "1") return;
+        track.dataset.bound = "1";
+        const thumb = track.querySelector(".slide-thumb");
+        const fill = track.querySelector(".slide-fill");
+        const label = track.querySelector(".slide-label");
+        const origLabel = label.textContent;
+        let dragging = false, startX = 0, currentX = 0, fired = false;
+        const getMax = () => Math.max(10, track.clientWidth - thumb.offsetWidth - 6);
+        const setPos = (px) => {
+          const max = getMax();
+          const clamped = Math.max(0, Math.min(px, max));
+          thumb.style.transform = `translateX(${clamped}px)`;
+          fill.style.width = `${((clamped + thumb.offsetWidth) / track.clientWidth) * 100}%`;
+          return clamped >= max * 0.78;
+        };
+        const resetPos = () => {
+          thumb.style.transition = "transform 0.18s ease";
+          fill.style.transition = "width 0.18s ease";
+          thumb.style.transform = "translateX(0px)";
+          fill.style.width = "0%";
+          label.textContent = origLabel;
+          setTimeout(() => { thumb.style.transition = ""; fill.style.transition = ""; }, 200);
+        };
+        const onStart = (e) => {
+          if (fired) return;
+          dragging = true; thumb.classList.add("dragging");
+          const pt = e.touches ? e.touches[0] : e;
+          startX = pt.clientX - currentX;
+        };
+        const onMove = (e) => {
+          if (!dragging || fired) return;
+          if (e.cancelable) e.preventDefault();
+          const pt = e.touches ? e.touches[0] : e;
+          currentX = pt.clientX - startX;
+          const ready = setPos(currentX);
+          label.textContent = ready ? "¡Suelta!" : origLabel;
+        };
+        const onEnd = () => {
+          if (!dragging || fired) return;
+          dragging = false; thumb.classList.remove("dragging");
+          const max = getMax();
+          if (currentX >= max * 0.78) {
+            fired = true; setPos(max); label.textContent = "Listo ✓";
+            const id = track.dataset.orderId;
+            setTimeout(() => window.archiveToHistory(id), 120);
+          } else {
+            currentX = 0; resetPos();
+          }
+        };
+        thumb.addEventListener("touchstart", onStart, { passive: true });
+        window.addEventListener("touchmove", onMove, { passive: false });
+        window.addEventListener("touchend", onEnd);
+        thumb.addEventListener("mousedown", onStart);
+        window.addEventListener("mousemove", onMove);
+        window.addEventListener("mouseup", onEnd);
+      });
     }
 
     $("btnRefresh").addEventListener("click", render);

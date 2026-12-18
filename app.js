@@ -215,9 +215,13 @@ function renderRoute() {
         <input type="number" id="mixTrans_${o.id}" inputmode="decimal" placeholder="Transferencia $ (opcional)" style="margin-top:6px;" value="${o.payBreakdown?.transferencia || ''}" />
       </div>
 
-      <div class="grid-2" style="margin-top:8px;">
+      <div class="grid-2" style="margin-top:8px;align-items:center;">
         <a class="btn btn-ghost btn-sm" style="width:100%;text-decoration:none;" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}&travelmode=driving">🗺️ Abrir Maps</a>
-        <button class="btn btn-ok btn-sm" style="width:100%;" onclick="markDelivered('${o.id}')">✅ Entregar</button>
+        <div class="slide-track ok-track" data-slide-action="deliver" data-order-id="${o.id}">
+          <div class="slide-fill"></div>
+          <span class="slide-label">Desliza para entregar →</span>
+          <div class="slide-thumb">✅</div>
+        </div>
       </div>
     </div>`;
   }).join("");
@@ -425,12 +429,96 @@ $("btnExportCSV").addEventListener("click", () => {
   toast("Reporte CSV exportado");
 });
 
+
+function initSlideControls(root = document) {
+  root.querySelectorAll(".slide-track[data-slide-action]").forEach(track => {
+    if (track.dataset.bound === "1") return;
+    track.dataset.bound = "1";
+    const thumb = track.querySelector(".slide-thumb");
+    const fill = track.querySelector(".slide-fill");
+    const label = track.querySelector(".slide-label");
+    const origLabel = label.textContent;
+    let dragging = false;
+    let startX = 0;
+    let currentX = 0;
+    let fired = false;
+
+    const getMax = () => Math.max(10, track.clientWidth - thumb.offsetWidth - 6);
+
+    const setPos = (px) => {
+      const max = getMax();
+      const clamped = Math.max(0, Math.min(px, max));
+      thumb.style.transform = `translateX(${clamped}px)`;
+      fill.style.width = `${((clamped + thumb.offsetWidth) / track.clientWidth) * 100}%`;
+      return clamped >= max * 0.78;
+    };
+
+    const resetPos = () => {
+      thumb.style.transition = "transform 0.18s ease";
+      fill.style.transition = "width 0.18s ease";
+      thumb.style.transform = "translateX(0px)";
+      fill.style.width = "0%";
+      label.textContent = origLabel;
+      setTimeout(() => {
+        thumb.style.transition = "";
+        fill.style.transition = "";
+      }, 200);
+    };
+
+    const onStart = (e) => {
+      if (fired) return;
+      dragging = true;
+      thumb.classList.add("dragging");
+      const pt = e.touches ? e.touches[0] : e;
+      startX = pt.clientX - currentX;
+    };
+
+    const onMove = (e) => {
+      if (!dragging || fired) return;
+      if (e.cancelable) e.preventDefault();
+      const pt = e.touches ? e.touches[0] : e;
+      currentX = pt.clientX - startX;
+      const ready = setPos(currentX);
+      label.textContent = ready ? "¡Suelta para confirmar!" : origLabel;
+    };
+
+    const onEnd = () => {
+      if (!dragging || fired) return;
+      dragging = false;
+      thumb.classList.remove("dragging");
+      const max = getMax();
+      if (currentX >= max * 0.78) {
+        fired = true;
+        setPos(max);
+        label.textContent = "Confirmado ✓";
+        const action = track.dataset.slideAction;
+        const id = track.dataset.orderId;
+        setTimeout(() => {
+          if (action === "deliver") window.markDelivered(id);
+          else if (action === "history") window.moveOrderToHistory({ stopPropagation: () => {} }, id);
+        }, 120);
+      } else {
+        currentX = 0;
+        resetPos();
+      }
+    };
+
+    thumb.addEventListener("touchstart", onStart, { passive: true });
+    window.addEventListener("touchmove", onMove, { passive: false });
+    window.addEventListener("touchend", onEnd);
+    thumb.addEventListener("mousedown", onStart);
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onEnd);
+  });
+}
+
 function renderAll() {
   renderDrivers();
   renderQueue();
   renderRoute();
   renderAccounts();
   renderHistory();
+  initSlideControls();
 }
 
 renderDrivers();
