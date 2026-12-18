@@ -1,4 +1,4 @@
-// RutaGo v11 · Configuración centralizada de Firebase
+// RutaGo v12 · Configuración centralizada de Firebase
 // Mientras FIREBASE_ENABLED sea false, todo funciona en modo local (offline/prueba) sin errores.
 // Cuando quieras conectar la nube en tiempo real, pega tus datos de Firebase aquí y cambia a true.
 
@@ -24,10 +24,10 @@ window.DONA_GELOS_BASE = {
 // Helper de almacenamiento compartido en modo local / puente Firestore
 window.RutaGoStore = {
   KEYS: {
-    PINS: "rutago_v11_pins",
-    ORDERS: "rutago_v11_orders",
-    ROUTES: "rutago_v11_routes",
-    DRIVER: "rutago_v11_driver"
+    PINS: "rutago_v12_pins",
+    ORDERS: "rutago_v12_orders",
+    ROUTES: "rutago_v12_routes",
+    DRIVER: "rutago_v12_driver"
   },
   getJSON(key, fallback) {
     try {
