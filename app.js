@@ -23,10 +23,7 @@ function toast(msg) {
 
 function dateKey(ts) {
   const d = new Date(ts);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 function fmtTime(ts) {
@@ -47,16 +44,21 @@ function fmtLongDate(key) {
   const dt = new Date(y, (m || 1) - 1, d || 1);
   return dt.toLocaleDateString("es-MX", { weekday: "long", day: "2-digit", month: "short", year: "numeric" });
 }
+
 function updateLiveClock() {
   const el = $("liveClock");
   if (!el) return;
   const now = new Date();
-  const dStr = now.toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit" });
-  const tStr = now.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  el.textContent = `🕒 ${dStr} · ${tStr}`;
+  el.textContent = `🕒 ${now.toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit" })} · ${now.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
 }
 setInterval(updateLiveClock, 1000);
 updateLiveClock();
+
+function renderItemsSummary(o) {
+  const items = Array.isArray(o.items) && o.items.length ? o.items : (o.note ? [o.note] : []);
+  if (!items.length) return "";
+  return `<br/>🍽️ ${items.map(x => `<strong>${x}</strong>`).join(" · ")}`;
+}
 
 function renderDrivers() {
   const drivers = getDrivers();
@@ -107,7 +109,7 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
 $("btnWifiSync").addEventListener("click", () => {
   const orders = store.getJSON(store.KEYS.ORDERS, []);
   const pending = orders.filter(o => o.status === "nuevo" || o.status === "rotulado").length;
-  toast(pending > 0 ? `Wi-Fi sync: ${pending} pedidos en Doña GELOS` : "Todo actualizado (sin datos usados)");
+  toast(pending > 0 ? `Wi-Fi sync: ${pending} pedidos en Doña GELOS` : "Todo actualizado");
   renderAll();
 });
 
@@ -153,12 +155,12 @@ function renderQueue() {
     <div class="order-card ${selectedIds.has(o.id) ? 'selected' : ''}" onclick="toggleSelect('${o.id}')">
       <div class="order-head">
         <span class="order-title">${selectedIds.has(o.id) ? '☑️' : '⬜'} ${o.businessName}</span>
-        <span class="pill ${o.status==='rotulado'?'ok':'warn'}">${o.status.toUpperCase()}</span>
+        <span class="pill ${o.status==='rotulado'?'ok':'warn'}">${o.status === 'rotulado' ? 'Listo para enviar' : 'En cocina'}</span>
       </div>
       <div class="order-meta">
         🕒 <strong>${fmtTime(o.createdAt)}</strong> · Para: <strong>${o.recipientName}</strong> · $${o.amount || 0} · ${o.payMethod.toUpperCase()}
         ${o.tip > 0 ? ` · Propina: $${o.tip}` : ''}
-        ${o.note ? `<br/>📝 ${o.note}` : ''}
+        ${renderItemsSummary(o)}
       </div>
       ${o.pendingNote ? `<div class="pending-glow">⚠️ PENDIENTE: ${o.pendingNote}</div>` : ''}
       <div style="margin-top:8px;display:flex;justify-content:flex-end;">
@@ -188,7 +190,7 @@ $("btnStartRoute").addEventListener("click", () => {
   });
   store.setJSON(store.KEYS.ORDERS, orders);
   selectedIds.clear();
-  toast("Ruta iniciada");
+  toast("Ruta iniciada · En ruta de entrega");
   document.querySelector('[data-tab="tabRoute"]').click();
   renderAll();
 });
@@ -211,7 +213,7 @@ function renderRoute() {
       </div>
       <div class="order-meta">
         🕒 <strong>${fmtTime(o.createdAt)}</strong> · Para: <strong>${o.recipientName}</strong> · ${o.payMethod.toUpperCase()}${o.tip > 0 ? ` · Propina: $${o.tip}` : ''}
-        ${o.note ? `<br/>📝 ${o.note}` : ''}
+        ${renderItemsSummary(o)}
       </div>
       ${o.pendingNote ? `<div class="pending-glow">⚠️ PENDIENTE: ${o.pendingNote}</div>` : ''}
 
@@ -384,7 +386,7 @@ function renderHistory() {
   const activeDriverFilter = $("histDriverFilter").value;
   $("historySummary").innerHTML =
     `Entregas: <strong>${list.length}</strong> · 💵 $${s.cash} · 💳 $${s.term} · 📲 $${s.trans} · Total: <strong>$${s.total}</strong> · ⭐ Propinas: $${s.tips}` +
-    (activeDriverFilter !== "todos" ? `<br/>👤 Vista filtrada: <strong>${activeDriverFilter}</strong> (los pedidos de otros repartidores no se muestran aquí).` : '');
+    (activeDriverFilter !== "todos" ? `<br/>👤 Vista filtrada: <strong>${activeDriverFilter}</strong>.` : '');
 
   const wrap = $("historyList");
   if (list.length === 0) {
@@ -422,7 +424,7 @@ function renderHistory() {
             👤 <strong>${drv}</strong> · Para: ${o.recipientName}<br/>
             🕒 ${fmtDateTime(o.deliveredAt || o.createdAt)} · ${o.payMethod.toUpperCase()}
             ${o.tip > 0 ? ` · Propina: $${o.tip}` : ''}
-            ${o.note ? `<br/>📝 ${o.note}` : ''}
+            ${renderItemsSummary(o)}
           </div>
         </div>
       `).join("");
@@ -452,7 +454,7 @@ function executeHistoryDelete(resetFn) {
   else if (dateF === "ayer") scopeLabel = "el historial de ayer";
   if (drvF !== "todos") scopeLabel += ` de ${drvF}`;
 
-  if (!confirm(`¿Estás seguro que quieres eliminar ${scopeLabel}? (Tip: exporta CSV antes si necesitas respaldo)`)) {
+  if (!confirm(`¿Estás seguro que quieres eliminar ${scopeLabel}?`)) {
     if (typeof resetFn === "function") resetFn();
     return;
   }
@@ -472,7 +474,6 @@ function executeHistoryDelete(resetFn) {
 }
 
 $("btnClearHistory")?.addEventListener("click", () => executeHistoryDelete());
-
 $("histDateFilter").addEventListener("change", renderHistory);
 $("histDriverFilter").addEventListener("change", renderHistory);
 
@@ -482,11 +483,12 @@ $("btnExportCSV").addEventListener("click", () => {
     toast("No hay datos para exportar en este filtro.");
     return;
   }
-  const headers = ["Fecha", "Repartidor", "Negocio", "Cliente", "Monto", "MetodoPago", "Efectivo", "Tarjeta", "Transferencia", "Propina", "Nota", "Pendiente"];
+  const headers = ["Fecha", "Repartidor", "Negocio", "Cliente", "Monto", "MetodoPago", "Efectivo", "Tarjeta", "Transferencia", "Propina", "Articulos", "Pendiente"];
   const rows = list.map(o => {
     const cash = o.payMethod === "efectivo" ? o.amount : (o.payBreakdown?.efectivo || 0);
     const term = o.payMethod === "terminal" ? o.amount : (o.payBreakdown?.terminal || 0);
     const trans = o.payMethod === "transferencia" ? o.amount : (o.payBreakdown?.transferencia || 0);
+    const itemsText = Array.isArray(o.items) && o.items.length ? o.items.join(" | ") : (o.note || "");
     return [
       fmtDateTime(o.deliveredAt || o.createdAt),
       o.driver || "",
@@ -496,7 +498,7 @@ $("btnExportCSV").addEventListener("click", () => {
       o.payMethod || "",
       cash, term, trans,
       o.tip || 0,
-      (o.note || "").replace(/"/g, '""'),
+      itemsText.replace(/"/g, '""'),
       (o.pendingNote || "").replace(/"/g, '""')
     ].map(v => `"${v}"`).join(",");
   });
@@ -505,14 +507,13 @@ $("btnExportCSV").addEventListener("click", () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `rutago-reporte-${$("histDateFilter").value}-${dateKey(Date.now())}.csv`;
+  a.download = `rutago-gelos-${$("histDateFilter").value}-${dateKey(Date.now())}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
   toast("Reporte CSV exportado");
 });
-
 
 function initSlideControls(root = document) {
   root.querySelectorAll(".slide-track[data-slide-action]").forEach(track => {
@@ -522,13 +523,9 @@ function initSlideControls(root = document) {
     const fill = track.querySelector(".slide-fill");
     const label = track.querySelector(".slide-label");
     const origLabel = label.textContent;
-    let dragging = false;
-    let startX = 0;
-    let currentX = 0;
-    let fired = false;
+    let dragging = false, startX = 0, currentX = 0, fired = false;
 
     const getMax = () => Math.max(10, track.clientWidth - thumb.offsetWidth - 6);
-
     const setPos = (px) => {
       const max = getMax();
       const clamped = Math.max(0, Math.min(px, max));
@@ -536,27 +533,20 @@ function initSlideControls(root = document) {
       fill.style.width = `${((clamped + thumb.offsetWidth) / track.clientWidth) * 100}%`;
       return clamped >= max * 0.78;
     };
-
     const resetPos = () => {
       thumb.style.transition = "transform 0.18s ease";
       fill.style.transition = "width 0.18s ease";
       thumb.style.transform = "translateX(0px)";
       fill.style.width = "0%";
       label.textContent = origLabel;
-      setTimeout(() => {
-        thumb.style.transition = "";
-        fill.style.transition = "";
-      }, 200);
+      setTimeout(() => { thumb.style.transition = ""; fill.style.transition = ""; }, 200);
     };
-
     const onStart = (e) => {
       if (fired) return;
       dragging = true;
-      thumb.classList.add("dragging");
       const pt = e.touches ? e.touches[0] : e;
       startX = pt.clientX - currentX;
     };
-
     const onMove = (e) => {
       if (!dragging || fired) return;
       if (e.cancelable) e.preventDefault();
@@ -565,11 +555,9 @@ function initSlideControls(root = document) {
       const ready = setPos(currentX);
       label.textContent = ready ? "¡Suelta para confirmar!" : origLabel;
     };
-
     const onEnd = () => {
       if (!dragging || fired) return;
       dragging = false;
-      thumb.classList.remove("dragging");
       const max = getMax();
       if (currentX >= max * 0.78) {
         fired = true;
@@ -579,13 +567,9 @@ function initSlideControls(root = document) {
         const id = track.dataset.orderId;
         setTimeout(() => {
           if (action === "deliver") window.markDelivered(id);
-          else if (action === "history") window.moveOrderToHistory({ stopPropagation: () => {} }, id);
           else if (action === "delete-history") {
             fired = false;
-            executeHistoryDelete(() => {
-              currentX = 0;
-              resetPos();
-            });
+            executeHistoryDelete(() => { currentX = 0; resetPos(); });
           }
         }, 120);
       } else {
@@ -593,7 +577,6 @@ function initSlideControls(root = document) {
         resetPos();
       }
     };
-
     thumb.addEventListener("touchstart", onStart, { passive: true });
     window.addEventListener("touchmove", onMove, { passive: false });
     window.addEventListener("touchend", onEnd);

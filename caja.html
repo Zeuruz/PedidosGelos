@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>RutaGo v15.6 · Caja Doña GELOS</title>
-  <meta name="theme-color" content="#0d0f14" />
+  <title>RutaGo v16 · Caja Doña GELOS</title>
+  <meta name="theme-color" content="#DF3B24" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="RutaGo" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
@@ -18,9 +18,12 @@
 <body>
   <div class="page-wrap">
     <div class="topbar">
-      <div>
-        <h1>🧾 Caja · Doña GELOS</h1>
-        <div class="sub">RutaGo v15.6 · Montos, bolsas y pendientes</div>
+      <div class="brand-row">
+        <div class="brand-avatar"><img src="./icon.svg" alt="Doña GELOS" /></div>
+        <div>
+          <h1>Caja · Doña GELOS</h1>
+          <div class="sub">RutaGo v16 · Empaque y cobros</div>
+        </div>
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
         <span class="live-clock" id="cajaClock">🕒 --:--:--</span>
@@ -30,13 +33,12 @@
 
     <div class="callout-yellow-glow">
       <strong>⚠️ RECUERDA ANOTAR:</strong>
-      Total del ticket ($ MXN), método de pago real y si queda algún producto pendiente.<br/>
-      <em>Ej: "Queda pendiente 1 burrito de deshebrada".</em>
+      Total del ticket ($ MXN), método de pago real y marca <strong>Listo para enviar</strong> cuando esté empaquetado.
     </div>
 
     <div class="callout-blue-glow">
       <strong>ℹ️ REPARTIDOR EXTERNO:</strong>
-      Algunos de los pedidos los realizó el repartidor que <u>no está usando esta aplicación</u>. Selecciona y marca únicamente los que tienes en mano con tus datos y nombre.
+      Selecciona y marca únicamente los pedidos que tienes en mano con tus datos y nombre.
     </div>
 
     <div class="card">
@@ -69,13 +71,33 @@
       return new Date(ts).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
     }
 
+    function dateKey(ts) {
+      const d = new Date(ts);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    function fmtLongDate(key) {
+      const [y, m, d] = key.split("-").map(Number);
+      const dt = new Date(y, (m || 1) - 1, d || 1);
+      return dt.toLocaleDateString("es-MX", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+    }
+
+    function stageLabel(status) {
+      if (status === "en_ruta") return "En ruta de entrega";
+      if (status === "entregado") return "Entregado";
+      if (status === "rotulado") return "Listo para enviar";
+      return "En cocina";
+    }
+
+    function renderItems(o) {
+      const items = Array.isArray(o.items) && o.items.length ? o.items : (o.note ? [o.note] : []);
+      if (!items.length) return "";
+      return `<br/>🍽️ ${items.map(x => `<strong>${x}</strong>`).join(" · ")}`;
+    }
+
     function render() {
       const orders = store.getJSON(store.KEYS.ORDERS, []).sort((a, b) => a.createdAt - b.createdAt);
       const wrap = $("cajaOrders");
-      if (orders.length === 0) {
-        wrap.innerHTML = `<div class="card"><div class="sub">Aún no hay pedidos en cola.</div></div>`;
-        return;
-      }
       const hist = store.getJSON(store.KEYS.HISTORY, []);
       const todayKey = dateKey(Date.now());
       const todayHist = hist.filter(h => (h.dateStr || dateKey(h.deliveredAt || h.createdAt || Date.now())) === todayKey);
@@ -91,24 +113,30 @@
         const rows = Object.entries(byDriver).map(([d, info]) => `👤 <strong>${d}</strong>: ${info.count} pedidos ($${info.total})`).join(" · ");
         sumEl.innerHTML = `📅 <strong>${fmtLongDate(todayKey)}</strong><br/>` + (rows || "Sin registros hoy.");
       }
+
+      if (orders.length === 0) {
+        wrap.innerHTML = `<div class="card"><div class="sub">Aún no hay pedidos en cola.</div></div>`;
+        return;
+      }
+
       wrap.innerHTML = orders.map(o => `
         <div class="order-card ${o.status === 'rotulado' || o.status === 'entregado' ? 'done' : ''}">
           <div class="order-head">
             <span class="order-title">🏢 ${o.businessName}${o.isSecondPart ? ' <span class="pill warn">2da parte</span>' : ''}</span>
-            <span class="pill ${o.status === 'rotulado' ? 'ok' : o.status === 'nuevo' ? 'warn' : ''}">${o.status.toUpperCase()}</span>
+            <span class="pill ${o.status === 'rotulado' || o.status === 'en_ruta' ? 'ok' : 'warn'}">${stageLabel(o.status)}</span>
           </div>
           <div class="order-meta">
             <strong>Para:</strong> ${o.recipientName} · <strong>Repartidor:</strong> ${o.driver || "Sin asignar"} · <strong>Hora:</strong> ${fmtTime(o.createdAt)}
             ${o.tip > 0 ? ` · <strong>Propina:</strong> $${o.tip}` : ''}
-            ${o.note ? `<br/>📝 ${o.note}` : ''}
+            ${renderItems(o)}
           </div>
           ${o.pendingNote ? `<div class="pending-glow">⚠️ PENDIENTE: ${o.pendingNote}</div>` : ''}
 
           <label class="fld-label">Total del ticket ($ MXN):</label>
           <input type="number" inputmode="decimal" value="${o.amount || ''}" placeholder="Escribe el monto real" onchange="changeAmount('${o.id}', this.value)" />
 
-          <label class="fld-label">Alerta amarilla / pendiente (opcional):</label>
-          <input type="text" value="${(o.pendingNote || '').replace(/"/g, '&quot;')}" placeholder="Ej. Queda pendiente 1 burrito de deshebrada" onchange="changePending('${o.id}', this.value)" />
+          <label class="fld-label">Alerta / pendiente (opcional):</label>
+          <input type="text" value="${(o.pendingNote || '').replace(/"/g, '&quot;')}" placeholder="Ej. Queda pendiente 1 bebida" onchange="changePending('${o.id}', this.value)" />
 
           <div class="grid-2" style="margin-top:8px;">
             <select onchange="changePay('${o.id}', this.value)">
@@ -118,13 +146,11 @@
               <option value="mixto" ${o.payMethod==='mixto'?'selected':''}>🔀 Mixto</option>
             </select>
             <button class="btn ${o.status==='rotulado'?'btn-ghost':'btn-ok'} btn-sm" style="width:100%;" onclick="toggleLabel('${o.id}')">
-              ${o.status==='rotulado' ? '↩ Quitar marca' : '✅ Marcado en bolsa'}
+              ${o.status==='rotulado' ? '↩ Regresar a cocina' : '✅ Listo para enviar'}
             </button>
           </div>
           <div class="grid-2" style="margin-top:6px;">
-            <button class="btn btn-warn btn-sm" style="width:100%;" onclick="createSecondOrder('${o.id}')">
-              + 2da entrega / cobro aparte
-            </button>
+            <button class="btn btn-warn btn-sm" style="width:100%;" onclick="createSecondOrder('${o.id}')">+ 2da entrega</button>
             <div class="slide-track ghost-track" data-slide-action="caja-history" data-order-id="${o.id}">
               <div class="slide-fill"></div>
               <span class="slide-label">Desliza → Historial</span>
@@ -173,11 +199,11 @@
       if (idx >= 0) {
         const o = orders[idx];
         if (o.status !== "rotulado" && (!o.amount || Number(o.amount) <= 0)) {
-          if (!confirm("Aún no pusiste el monto del ticket ($0). ¿Marcar bolsa de todos modos?")) return;
+          if (!confirm("Aún no pusiste el monto del ticket ($0). ¿Marcar listo para enviar de todos modos?")) return;
         }
         o.status = o.status === "rotulado" ? "nuevo" : "rotulado";
         store.setJSON(store.KEYS.ORDERS, orders);
-        toast(o.status === "rotulado" ? "Bolsa marcada como lista" : "Regresado a pendiente");
+        toast(o.status === "rotulado" ? "Marcado: Listo para enviar" : "Regresado a En cocina");
         render();
       }
     };
@@ -190,25 +216,23 @@
       if (reason === null) return;
       const amtStr = prompt("Monto aparte ($ MXN):", "0");
       if (amtStr === null) return;
-      const amt = Number(amtStr || 0);
       orders.push({
         id: "ord_" + Date.now(),
         createdAt: Date.now(),
         businessName: src.businessName,
         recipientName: src.recipientName,
-        amount: amt,
+        amount: Number(amtStr || 0),
         payMethod: src.payMethod,
         tip: 0,
-        note: "2da entrega derivada de pedido anterior",
+        items: [reason.trim() || "2da entrega / cobro aparte"],
+        note: reason.trim() || "2da entrega / cobro aparte",
         pendingNote: reason.trim() || "2da entrega / cobro aparte",
         isSecondPart: true,
-        lat: src.lat,
-        lng: src.lng,
-        status: "nuevo",
-        driver: null
+        lat: src.lat, lng: src.lng,
+        status: "nuevo", driver: null
       });
       store.setJSON(store.KEYS.ORDERS, orders);
-      toast("2da entrega creada en cola con cobro aparte");
+      toast("2da entrega creada");
       render();
     };
 
@@ -220,22 +244,15 @@
       const hist = store.getJSON(store.KEYS.HISTORY, []);
       const ts = Date.now();
       hist.push({
-        ...target,
-        status: "archivado",
-        archivedAt: ts,
+        ...target, status: "archivado", archivedAt: ts,
         deliveredAt: target.deliveredAt || ts,
         dateStr: dateKey(target.createdAt || ts)
       });
       store.setJSON(store.KEYS.HISTORY, hist);
       store.setJSON(store.KEYS.ORDERS, remaining);
-      toast("Registro movido al Historial de Caja");
+      toast("Movido al Historial");
       render();
     };
-
-    function dateKey(ts) {
-      const d = new Date(ts);
-      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    }
 
     function initCajaSlides() {
       document.querySelectorAll(".slide-track[data-slide-action='caja-history']").forEach(track => {
@@ -264,7 +281,7 @@
         };
         const onStart = (e) => {
           if (fired) return;
-          dragging = true; thumb.classList.add("dragging");
+          dragging = true;
           const pt = e.touches ? e.touches[0] : e;
           startX = pt.clientX - currentX;
         };
@@ -278,15 +295,13 @@
         };
         const onEnd = () => {
           if (!dragging || fired) return;
-          dragging = false; thumb.classList.remove("dragging");
+          dragging = false;
           const max = getMax();
           if (currentX >= max * 0.78) {
             fired = true; setPos(max); label.textContent = "Listo ✓";
             const id = track.dataset.orderId;
             setTimeout(() => window.archiveToHistory(id), 120);
-          } else {
-            currentX = 0; resetPos();
-          }
+          } else { currentX = 0; resetPos(); }
         };
         thumb.addEventListener("touchstart", onStart, { passive: true });
         window.addEventListener("touchmove", onMove, { passive: false });
@@ -297,11 +312,6 @@
       });
     }
 
-    function fmtLongDate(key) {
-      const [y, m, d] = key.split("-").map(Number);
-      const dt = new Date(y, (m || 1) - 1, d || 1);
-      return dt.toLocaleDateString("es-MX", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
-    }
     function tickCajaClock() {
       const el = $("cajaClock");
       if (!el) return;

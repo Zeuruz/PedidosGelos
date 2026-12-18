@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>RutaGo v15.6 · Repartidor</title>
-  <meta name="theme-color" content="#0d0f14" />
+  <title>RutaGo v16 · Repartidor Doña GELOS</title>
+  <meta name="theme-color" content="#DF3B24" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="RutaGo" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
@@ -18,9 +18,12 @@
 <body>
   <div class="page-wrap">
     <div class="topbar">
-      <div>
-        <h1>🛵 RutaGo v15.6</h1>
-        <div class="sub">Repartidor: <strong id="driverName">Carlos</strong></div>
+      <div class="brand-row">
+        <div class="brand-avatar"><img src="./icon.svg" alt="Doña GELOS" /></div>
+        <div>
+          <h1>RutaGo v16</h1>
+          <div class="sub">Repartidor: <strong id="driverName">Carlos</strong></div>
+        </div>
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
         <span class="live-clock" id="liveClock">🕒 --:--:--</span>
@@ -30,7 +33,7 @@
 
     <div class="card">
       <div class="drivers-wrap" id="driversList"></div>
-      <div class="nav-links">
+      <div class="nav-links" style="margin-top:8px;">
         <a href="./cliente.html">Abrir link Clientes</a>
         <a href="./caja.html">Abrir link Caja</a>
       </div>
@@ -85,12 +88,8 @@
         </div>
         <div id="historySummary" class="order-meta" style="margin-bottom:8px;"></div>
         <div class="grid-2" style="margin-bottom:10px;">
-          <button class="btn btn-primary btn-sm" id="btnExportCSV" style="width:100%;">
-            ⬇️ Exportar CSV
-          </button>
-          <button class="btn btn-danger btn-sm" id="btnClearHistory" style="width:100%;">
-            🗑️ Limpiar historial
-          </button>
+          <button class="btn btn-primary btn-sm" id="btnExportCSV" style="width:100%;">⬇️ Exportar CSV</button>
+          <button class="btn btn-danger btn-sm" id="btnClearHistory" style="width:100%;">🗑️ Limpiar historial</button>
         </div>
         <div id="historyList"></div>
         <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--card-border);">
@@ -105,7 +104,6 @@
     </div>
   </div>
   <div id="toast" class="toast hidden"></div>
-
   <script src="./app.js"></script>
 </body>
 </html>

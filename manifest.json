@@ -1,13 +1,13 @@
 {
-  "name": "RutaGo v15.6 · Entregas Inteligentes",
+  "name": "RutaGo v16 · Doña GELOS",
   "short_name": "RutaGo",
-  "description": "Sistema offline-first de entregas en vivo con Cliente · Caja · Repartidor.",
+  "description": "Sistema offline-first de entregas en vivo con Cliente · Caja · Repartidor para Doña GELOS.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0d0f14",
-  "theme_color": "#0d0f14",
+  "background_color": "#FAF7F2",
+  "theme_color": "#DF3B24",
   "icons": [
     {
       "src": "./icon.svg",

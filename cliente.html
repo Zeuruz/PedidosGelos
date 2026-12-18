@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>RutaGo v15.6 · Enviar Pedido</title>
-  <meta name="theme-color" content="#0d0f14" />
+  <title>RutaGo v16 · Doña GELOS</title>
+  <meta name="theme-color" content="#DF3B24" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="RutaGo" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
@@ -16,91 +16,86 @@
   <script src="./firebase-config.js"></script>
   <style>
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
-      backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
+      position: fixed; inset: 0; background: rgba(59, 22, 14, 0.55);
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
       display: flex; align-items: center; justify-content: center;
       padding: 14px; z-index: 200;
     }
     .modal-bubble {
-      width: 100%; max-width: 460px; background: #161b26;
-      border: 1.5px solid rgba(96, 165, 250, 0.55); border-radius: 22px;
-      padding: 20px; box-shadow: 0 20px 48px rgba(0, 0, 0, 0.72);
+      width: 100%; max-width: 460px; background: var(--surface);
+      border: 1.5px solid var(--accent); border-radius: 22px; padding: 20px;
     }
-    .modal-bubble h3 { font-size: 19px; font-weight: 800; margin-bottom: 6px; line-height: 1.25; }
-    .modal-sub { font-size: 13px; color: #cbd5e1; margin-bottom: 10px; line-height: 1.45; }
     .modal-opt {
       width: 100%; text-align: left; padding: 12px 14px; border-radius: 14px;
-      border: 1px solid rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.12);
-      color: #f3f6fb; margin-bottom: 8px; cursor: pointer; font-size: 14px; font-weight: 700;
+      border: 1px solid rgba(31, 138, 91, 0.35); background: var(--ok-bg);
+      color: var(--text); margin-bottom: 8px; cursor: pointer; font-size: 14px; font-weight: 700;
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
-    .extra-badge {
-      display: inline-block; padding: 4px 10px; border-radius: 999px;
-      background: rgba(251, 191, 36, 0.18); border: 1px solid rgba(251, 191, 36, 0.65);
-      color: #fde047; font-size: 12px; font-weight: 700; margin-bottom: 8px;
-    }
     .hero-name-input {
-      font-size: 19px !important;
-      font-weight: 700 !important;
-      padding: 14px !important;
-      border-color: rgba(96, 165, 250, 0.55) !important;
+      font-size: 18px !important; font-weight: 700 !important; padding: 14px !important;
+      border-color: rgba(223, 59, 36, 0.38) !important;
     }
   </style>
 </head>
 <body>
   <div class="page-wrap">
     <div class="topbar">
-      <div>
-        <h1>📍 Pedido rápido</h1>
-        <div class="sub">Doña GELOS · 3 pasos</div>
+      <div class="brand-row">
+        <div class="brand-avatar"><img src="./icon.svg" alt="Doña GELOS" /></div>
+        <div>
+          <h1>Doña GELOS</h1>
+          <div class="sub">Tradicionalmente delicioso desde 1994</div>
+        </div>
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
         <span class="live-clock" id="cliClock">🕒 --:--:--</span>
-        <span class="pill" id="modeBadge">v15.6 Local</span>
+        <span class="pill" id="modeBadge">En vivo</span>
       </div>
     </div>
 
+    <!-- Punto 4: Sin barra superior de 3 burbujas ni prefijo "Paso X de Y" -->
     <div id="formWrap">
-      <div class="stepper-bar">
-        <div class="step-pill active" id="pillStep1">1. Tu nombre</div>
-        <div class="step-pill" id="pillStep2">2. Ubicación</div>
-        <div class="step-pill" id="pillStep3">3. Pago y propina</div>
-      </div>
-
-      <div id="extraNotice" class="extra-badge hidden">⚡ Pedido extra · Puedes cambiar el método de pago</div>
-
       <div class="card" id="step1Card">
-        <h2>Paso 1 de 3 · ¿A nombre de quién va?</h2>
-        <div class="sub" style="margin-bottom:8px;">Es lo primero para identificar tu bolsa sin confusiones.</div>
-        <input type="text" id="recipientName" class="hero-name-input" placeholder="Ej. Juan Pérez · Área Ventas" />
+        <h2>¿A nombre de quién va?</h2>
+        <div class="sub" style="margin-bottom:8px;">Para identificar tu bolsa al entregar.</div>
+        <input type="text" id="recipientName" class="hero-name-input" placeholder="Tu nombre o área" />
         <div style="margin-top:14px;">
-          <button type="button" class="btn btn-primary" id="btnNextStep1">Siguiente → Ubicación</button>
+          <button type="button" class="btn btn-primary" id="btnNextStep1">Continuar →</button>
         </div>
       </div>
 
       <div class="card hidden" id="step2Card">
-        <h2>Paso 2 de 3 · ¿Dónde estás?</h2>
+        <h2>¿Dónde estás?</h2>
         <div class="grid-4" id="placeTypes" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px;">
           <button type="button" class="seg-btn active" data-type="Oficina">🏢 Oficina</button>
           <button type="button" class="seg-btn" data-type="Casa">🏠 Casa</button>
           <button type="button" class="seg-btn" data-type="Negocio">🏪 Negocio</button>
         </div>
 
-        <button type="button" class="btn btn-primary" id="btnGetGPS">📍 Detectar ubicación (radio ~25 m)</button>
+        <button type="button" class="btn btn-primary" id="btnGetGPS">📍 Detectar ubicación (~25 m)</button>
         <div id="gpsStatus" class="sub" style="margin-top:8px;">Si no hay GPS, se usará la base de Doña GELOS.</div>
         <div id="nearbyBox" class="nearby-list hidden"></div>
 
-        <label class="fld-label" for="businessName">Nombre del lugar (o elige una sugerencia)</label>
+        <label class="fld-label" for="businessName">Nombre del lugar</label>
         <input type="text" id="businessName" placeholder="Ej. Oficina Central / Casa Azul" />
 
         <div class="grid-2" style="margin-top:14px;">
           <button type="button" class="btn btn-ghost" id="btnBackStep2">← Atrás</button>
-          <button type="button" class="btn btn-primary" id="btnNextStep2">Siguiente → Pago</button>
+          <button type="button" class="btn btn-primary" id="btnNextStep2">Continuar →</button>
         </div>
       </div>
 
       <div class="card hidden" id="step3Card">
-        <h2>Paso 3 de 3 · Pago y propina</h2>
+        <h2>Tu pedido, pago y propina</h2>
+
+        <!-- Punto 3: Burbujas acumulables de comida casera -->
+        <label class="fld-label" for="foodInput">Agrega cada platillo como burbuja</label>
+        <div class="chip-composer">
+          <input type="text" id="foodInput" placeholder="Ej. Torta de lomo, Desayuno completo, Huevo con jamón" />
+          <button type="button" class="btn btn-primary btn-sm" id="btnAddChip">+ Agregar</button>
+        </div>
+        <div id="chipList" class="chip-list"></div>
+
         <label class="fld-label">Método de pago</label>
         <div class="grid-4" id="payMethods">
           <button type="button" class="seg-btn active" data-pay="efectivo">💵 Efectivo</button>
@@ -124,9 +119,6 @@
           <input type="number" id="tipAmount" inputmode="decimal" placeholder="Otra cantidad ($)" />
         </div>
 
-        <label class="fld-label" for="orderNote">Nota rápida (opcional)</label>
-        <textarea id="orderNote" rows="2" placeholder="Ej. Recepción, portón negro"></textarea>
-
         <div class="grid-2" style="margin-top:14px;">
           <button type="button" class="btn btn-ghost" id="btnBackStep3">← Atrás</button>
           <button type="button" class="btn btn-ok" id="btnSendOrder">✅ Enviar pedido</button>
@@ -134,35 +126,33 @@
       </div>
     </div>
 
+    <!-- Punto 2 & 5: Cierre centrado + Tracker 3 fases + botón discreto abajo -->
     <div class="card hidden" id="successCard">
-      <div class="done-banner-green">✅ Tu pedido se ha realizado</div>
-      <p class="sub" id="successMsg" style="margin-bottom:8px;font-size:14px;"></p>
-      <div class="delay-callout-glow">
-        ℹ️ No es necesario volver a hacer otro pedido si ya hiciste este.
-      </div>
-      <div class="sub" style="font-size:14px;font-weight:700;color:#f3f6fb;margin-bottom:10px;">
-        ¿Quieres realizar otro pedido?
-      </div>
-      <div class="grid-2">
-        <button class="btn btn-primary" id="btnExtraOrder">⚡ Hacer otro pedido extra</button>
-        <button class="btn btn-ghost" id="btnBackOrder">↩ Regresar</button>
-      </div>
-    </div>
+      <div class="done-check-circle">✓</div>
+      <div class="done-title-center">Tu pedido ha sido realizado</div>
+      <div class="done-sub-center" id="successMeta"></div>
 
-    <div class="card hidden" id="closedCard">
-      <div class="done-banner-green">✅ Tu pedido se ha realizado</div>
-      <div class="delay-callout-glow">
-        ℹ️ No es necesario volver a hacer otro pedido si ya hiciste este.
+      <div class="live-tracker" id="trackerSuccess">
+        <div class="tracker-step active" data-stage="cocina"><span class="t-dot">🍳</span>En cocina</div>
+        <div class="tracker-step" data-stage="listo"><span class="t-dot">📦</span>Listo para enviar</div>
+        <div class="tracker-step" data-stage="ruta"><span class="t-dot">🛵</span>En ruta de entrega</div>
       </div>
-      <button class="btn btn-ok" id="btnOpenExtraFromClosed" style="margin-bottom:8px;">⚡ Hacer otro pedido extra</button>
-      <button class="btn btn-ghost" id="btnFinishOrder">✅ Terminar</button>
+
+      <div id="summaryItemsBox" class="summary-chips-box">
+        <div class="summary-chips-title">Detalle de tu pedido</div>
+        <div id="summaryItemsChips" class="chip-list" style="margin-top:0;"></div>
+      </div>
+
+      <div class="subtle-footer-actions">
+        <button type="button" class="btn-discreet" id="btnExtraOrder">Hacer otro pedido</button>
+      </div>
     </div>
   </div>
 
   <div id="nearbyModal" class="modal-backdrop hidden">
     <div class="modal-bubble">
-      <h3>📍 Sugerencias cercanas (~25 m)</h3>
-      <div class="modal-sub">Elige si es tu lugar o escribe uno nuevo.</div>
+      <h3 class="text-center" style="font-size:18px;font-weight:800;margin-bottom:6px;">📍 Sugerencias cercanas (~25 m)</h3>
+      <div class="sub text-center" style="margin-bottom:10px;">Elige si es tu lugar o escribe uno nuevo.</div>
       <div id="nearbyModalOptions"></div>
       <button type="button" class="btn btn-ghost btn-sm" style="width:100%;margin-top:4px;" id="btnCloseNearbyModal">Escribir nuevo</button>
     </div>
@@ -179,6 +169,8 @@
     let payMethod = "efectivo";
     let wantsTip = false;
     let isExtraOrder = false;
+    let foodItems = [];
+    let activeOrderId = null;
 
     function toast(msg) {
       const t = $("toast");
@@ -191,15 +183,59 @@
       $("step1Card").classList.toggle("hidden", n !== 1);
       $("step2Card").classList.toggle("hidden", n !== 2);
       $("step3Card").classList.toggle("hidden", n !== 3);
-      ["pillStep1", "pillStep2", "pillStep3"].forEach((id, i) => {
-        const el = $(id);
-        el.classList.toggle("active", i + 1 === n);
-        el.classList.toggle("done", i + 1 < n);
-      });
     }
 
-    $("modeBadge").textContent = window.RUTAGO_FIREBASE_ENABLED ? "Nube en vivo" : "v15.6 Local";
-    store.subscribeCloud(() => {});
+    function renderChips() {
+      const wrap = $("chipList");
+      if (!foodItems.length) {
+        wrap.innerHTML = `<div class="sub">Aún no agregas platillos. Escribe uno arriba y pulsa Agregar.</div>`;
+        return;
+      }
+      wrap.innerHTML = foodItems.map((item, idx) =>
+        `<span class="food-chip">${item}<button type="button" aria-label="Quitar" onclick="removeChip(${idx})">×</button></span>`
+      ).join("");
+    }
+    window.removeChip = (idx) => {
+      foodItems.splice(idx, 1);
+      renderChips();
+    };
+    function addChipFromInput() {
+      const val = $("foodInput").value.trim();
+      if (!val) return;
+      foodItems.push(val);
+      $("foodInput").value = "";
+      renderChips();
+    }
+    $("btnAddChip").addEventListener("click", addChipFromInput);
+    $("foodInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); addChipFromInput(); }
+    });
+    renderChips();
+
+    function updateTrackerFromOrder() {
+      if (!activeOrderId) return;
+      const orders = store.getJSON(store.KEYS.ORDERS, []);
+      const hist = store.getJSON(store.KEYS.HISTORY, []);
+      const found = orders.find(o => o.id === activeOrderId) || hist.find(o => o.id === activeOrderId);
+      const status = found ? found.status : "nuevo";
+      const steps = document.querySelectorAll("#trackerSuccess .tracker-step");
+      steps.forEach(s => s.classList.remove("active", "done"));
+      if (status === "nuevo") {
+        steps[0].classList.add("active");
+      } else if (status === "rotulado") {
+        steps[0].classList.add("done");
+        steps[1].classList.add("active");
+      } else if (status === "en_ruta") {
+        steps[0].classList.add("done");
+        steps[1].classList.add("done");
+        steps[2].classList.add("active");
+      } else if (status === "entregado" || status === "archivado") {
+        steps.forEach(s => s.classList.add("done"));
+      }
+    }
+
+    $("modeBadge").textContent = window.RUTAGO_FIREBASE_ENABLED ? "En vivo" : "Local";
+    store.subscribeCloud(() => updateTrackerFromOrder());
 
     const savedBiz = localStorage.getItem("rutago_cli_biz");
     const savedRec = localStorage.getItem("rutago_cli_rec");
@@ -207,20 +243,12 @@
     if (savedRec) $("recipientName").value = savedRec;
 
     $("btnNextStep1").addEventListener("click", () => {
-      if (!$("recipientName").value.trim()) {
-        toast("Escribe a nombre de quién va el pedido.");
-        $("recipientName").focus();
-        return;
-      }
+      if (!$("recipientName").value.trim()) { toast("Escribe a nombre de quién va el pedido."); $("recipientName").focus(); return; }
       setStep(2);
     });
     $("btnBackStep2").addEventListener("click", () => setStep(1));
     $("btnNextStep2").addEventListener("click", () => {
-      if (!$("businessName").value.trim()) {
-        toast("Escribe o selecciona el nombre del lugar.");
-        $("businessName").focus();
-        return;
-      }
+      if (!$("businessName").value.trim()) { toast("Escribe o selecciona el nombre del lugar."); $("businessName").focus(); return; }
       setStep(3);
     });
     $("btnBackStep3").addEventListener("click", () => setStep(2));
@@ -228,35 +256,27 @@
     document.querySelectorAll("#placeTypes .seg-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("#placeTypes .seg-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        placeType = btn.dataset.type;
+        btn.classList.add("active"); placeType = btn.dataset.type;
       });
     });
 
     $("btnGetGPS").addEventListener("click", () => {
-      if (!navigator.geolocation) {
-        $("gpsStatus").textContent = "GPS no disponible; se usará base Doña GELOS.";
-        return;
-      }
+      if (!navigator.geolocation) { $("gpsStatus").textContent = "GPS no disponible; se usará base Doña GELOS."; return; }
       $("gpsStatus").textContent = "Buscando ubicación...";
       navigator.geolocation.getCurrentPosition((pos) => {
         coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         $("gpsStatus").textContent = `GPS listo (${NEARBY_RADIUS_M} m): ${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`;
         showNearbyBusinesses();
-      }, () => {
-        $("gpsStatus").textContent = "Sin permiso GPS; se enviará con base Doña GELOS.";
-      }, { enableHighAccuracy: true, timeout: 10000 });
+      }, () => { $("gpsStatus").textContent = "Sin permiso GPS; se usará base Doña GELOS."; }, { enableHighAccuracy: true, timeout: 10000 });
     });
 
     function showNearbyBusinesses() {
       if (!coords) return;
       const pins = store.getJSON(store.KEYS.PINS, []);
-      const nearby = pins
-        .filter(p => store.haversineMeters(coords.lat, coords.lng, p.lat, p.lng) <= NEARBY_RADIUS_M)
-        .slice(0, 2);
+      const nearby = pins.filter(p => store.haversineMeters(coords.lat, coords.lng, p.lat, p.lng) <= NEARBY_RADIUS_M).slice(0, 2);
       const box = $("nearbyBox");
-      if (nearby.length === 0) { box.classList.add("hidden"); return; }
-      box.innerHTML = `<div class="sub">Sugerencias cercanas (máx. 2):</div>` +
+      if (!nearby.length) { box.classList.add("hidden"); return; }
+      box.innerHTML = `<div class="sub">Sugerencias cercanas:</div>` +
         nearby.map(p => `<div class="nearby-item" data-name="${p.name}"><span>🏢 ${p.name}</span><span class="pill ok">Usar</span></div>`).join("");
       box.classList.remove("hidden");
       box.querySelectorAll(".nearby-item").forEach(el => {
@@ -270,10 +290,7 @@
       $("nearbyModal").classList.remove("hidden");
     }
 
-    $("btnCloseNearbyModal").addEventListener("click", () => {
-      $("nearbyModal").classList.add("hidden");
-      $("businessName").focus();
-    });
+    $("btnCloseNearbyModal").addEventListener("click", () => { $("nearbyModal").classList.add("hidden"); $("businessName").focus(); });
 
     document.querySelectorAll("#payMethods .seg-btn").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -300,8 +317,10 @@
       const rec = $("recipientName").value.trim();
       if (!rec) { toast("Escribe a nombre de quién va el pedido."); setStep(1); $("recipientName").focus(); return; }
       if (!biz) { toast("Escribe o selecciona el nombre del lugar."); setStep(2); $("businessName").focus(); return; }
+      const pendingChip = $("foodInput").value.trim();
+      if (pendingChip) { foodItems.push(pendingChip); $("foodInput").value = ""; renderChips(); }
+
       const tip = wantsTip ? Number($("tipAmount").value || 0) : 0;
-      const note = $("orderNote").value.trim();
       const base = window.DONA_GELOS_BASE;
       const lat = coords ? coords.lat : base.lat;
       const lng = coords ? coords.lng : base.lng;
@@ -316,9 +335,11 @@
         store.setJSON(store.KEYS.PINS, pins);
       }
 
+      const orderId = "ord_" + Date.now();
+      activeOrderId = orderId;
       const orders = store.getJSON(store.KEYS.ORDERS, []);
       orders.push({
-        id: "ord_" + Date.now(),
+        id: orderId,
         createdAt: Date.now(),
         businessName: biz,
         placeType,
@@ -326,48 +347,36 @@
         amount: 0,
         payMethod,
         tip,
-        note,
+        items: [...foodItems],
+        note: foodItems.join(" · "),
         isExtra: isExtraOrder,
-        lat,
-        lng,
+        lat, lng,
         status: "nuevo",
         driver: null
       });
       store.setJSON(store.KEYS.ORDERS, orders);
 
+      $("successMeta").textContent = `${rec} · ${biz} · ${payMethod.toUpperCase()}${tip > 0 ? ` · Propina $${tip}` : ""}`;
+      $("summaryItemsChips").innerHTML = foodItems.length
+        ? foodItems.map(x => `<span class="food-chip">${x}</span>`).join("")
+        : `<span class="sub">Sin platillos especificados</span>`;
+
+      updateTrackerFromOrder();
       $("formWrap").classList.add("hidden");
-      $("closedCard").classList.add("hidden");
       $("successCard").classList.remove("hidden");
-      $("successMsg").textContent = `${isExtraOrder ? "Pedido extra enviado" : "Enviado"} a Doña GELOS para ${rec} (${biz}). Caja asignará el monto real.`;
     });
 
-    function openExtraOrderForm() {
+    $("btnExtraOrder").addEventListener("click", () => {
       isExtraOrder = true;
-      $("extraNotice").classList.remove("hidden");
-      $("orderNote").value = "";
+      foodItems = [];
+      renderChips();
       $("tipAmount").value = "";
       wantsTip = false;
       document.querySelectorAll("#tipToggle .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.tip === "no"));
       $("tipAmountWrap").classList.add("hidden");
       setStep(1);
       $("successCard").classList.add("hidden");
-      $("closedCard").classList.add("hidden");
       $("formWrap").classList.remove("hidden");
-      toast("Modo pedido extra activado");
-    }
-
-    $("btnExtraOrder").addEventListener("click", openExtraOrderForm);
-    $("btnOpenExtraFromClosed").addEventListener("click", openExtraOrderForm);
-
-    $("btnBackOrder").addEventListener("click", () => {
-      $("successCard").classList.add("hidden");
-      $("closedCard").classList.remove("hidden");
-    });
-
-    $("btnFinishOrder").addEventListener("click", () => {
-      $("closedCard").classList.add("hidden");
-      $("successCard").classList.remove("hidden");
-      toast("Listo. Si necesitas otro pedido extra, puedes enviarlo aquí.");
     });
 
     function tickCliClock() {
