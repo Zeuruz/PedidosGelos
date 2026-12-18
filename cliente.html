@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>RutaGo v15 · Enviar Pedido</title>
+  <title>RutaGo v15.2 · Enviar Pedido</title>
   <meta name="theme-color" content="#0d0f14" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -16,29 +16,34 @@
   <script src="./firebase-config.js"></script>
   <style>
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
-      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
       display: flex; align-items: center; justify-content: center;
-      padding: 16px; z-index: 200;
+      padding: 14px; z-index: 200;
     }
     .modal-bubble {
-      width: 100%; max-width: 400px; background: #161b26;
-      border: 1px solid rgba(96, 165, 250, 0.45); border-radius: 20px;
-      padding: 18px; box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+      width: 100%; max-width: 460px; background: #161b26;
+      border: 1.5px solid rgba(96, 165, 250, 0.55); border-radius: 22px;
+      padding: 20px; box-shadow: 0 20px 48px rgba(0, 0, 0, 0.72);
     }
-    .modal-bubble h3 { font-size: 16px; margin-bottom: 6px; }
-    .modal-sub { font-size: 12px; color: #9aa6bd; margin-bottom: 12px; line-height: 1.4; }
+    .modal-bubble h3 { font-size: 20px; font-weight: 800; margin-bottom: 6px; line-height: 1.25; }
+    .modal-sub { font-size: 14px; color: #cbd5e1; margin-bottom: 10px; line-height: 1.45; }
     .modal-opt {
-      width: 100%; text-align: left; padding: 11px 12px; border-radius: 12px;
-      border: 1px solid rgba(52, 211, 153, 0.4); background: rgba(52, 211, 153, 0.1);
-      color: #f3f6fb; margin-bottom: 8px; cursor: pointer; font-size: 14px; font-weight: 700;
-      display: flex; justify-content: space-between; align-items: center;
+      width: 100%; text-align: left; padding: 13px 14px; border-radius: 14px;
+      border: 1px solid rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.12);
+      color: #f3f6fb; margin-bottom: 8px; cursor: pointer; font-size: 15px; font-weight: 700;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
     .modal-opt.new-loc {
-      border-color: rgba(96, 165, 250, 0.45); background: rgba(96, 165, 250, 0.12);
-      flex-direction: column; align-items: flex-start; gap: 2px;
+      border-color: rgba(96, 165, 250, 0.5); background: rgba(96, 165, 250, 0.14);
+      flex-direction: column; align-items: flex-start; gap: 3px;
     }
-    .muted-paren { font-size: 11px; color: rgba(243, 246, 251, 0.55); font-weight: 400; }
+    .muted-paren { font-size: 12px; color: rgba(243, 246, 251, 0.68); font-weight: 500; }
+    .extra-badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      background: rgba(251, 191, 36, 0.18); border: 1px solid rgba(251, 191, 36, 0.65);
+      color: #fde047; font-size: 12px; font-weight: 700; margin-bottom: 8px;
+    }
   </style>
 </head>
 <body>
@@ -48,11 +53,12 @@
         <h1>📍 Registrar mi pedido</h1>
         <div class="sub">Doña GELOS · Envío directo al repartidor</div>
       </div>
-      <span class="pill" id="modeBadge">v15 Local</span>
+      <span class="pill" id="modeBadge">v15.2 Local</span>
     </div>
 
     <div id="formWrap">
       <div class="card">
+        <div id="extraNotice" class="extra-badge hidden">⚡ Pedido extra / posterior</div>
         <h2>1. Tu ubicación</h2>
         <button class="btn btn-primary" id="btnGetGPS">📍 Usar mi ubicación actual</button>
         <div id="gpsStatus" class="sub" style="margin-top:8px;">Toca el botón para capturar tu punto exacto sin escribir dirección.</div>
@@ -100,19 +106,37 @@
     </div>
 
     <div class="card hidden" id="successCard">
-      <h2>🎉 Tu pedido se ha realizado</h2>
-      <p class="sub" id="successMsg" style="margin-bottom:12px;"></p>
-      <div class="grid-2">
-        <button class="btn btn-primary" id="btnBackOrder">↩ Regresar</button>
-        <button class="btn btn-ghost" id="btnFinishOrder">✅ Terminar</button>
+      <div class="done-banner-green">✅ Tu pedido se ha realizado</div>
+      <p class="sub" id="successMsg" style="margin-bottom:8px;font-size:14px;"></p>
+      <div class="delay-callout-glow">
+        ⚠️ Este pedido puede retrasarse porque no se pidió junto con los demás.
       </div>
+      <div class="sub" style="font-size:14px;font-weight:700;color:#f3f6fb;margin-bottom:10px;">
+        ¿Quieres realizar otro pedido?
+      </div>
+      <div class="grid-2">
+        <button class="btn btn-primary" id="btnExtraOrder">⚡ Hacer otro pedido extra</button>
+        <button class="btn btn-ghost" id="btnBackOrder">↩ Regresar</button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="closedCard">
+      <div class="done-banner-green">✅ Tu pedido se ha realizado</div>
+      <div class="delay-callout-glow">
+        ⚠️ Este pedido puede retrasarse porque no se pidió junto con los demás.
+      </div>
+      <button class="btn btn-ok" id="btnOpenExtraFromClosed" style="margin-bottom:8px;">⚡ Hacer otro pedido extra</button>
+      <button class="btn btn-ghost" id="btnFinishOrder">✅ Terminar</button>
     </div>
   </div>
 
   <div id="nearbyModal" class="modal-backdrop hidden">
     <div class="modal-bubble">
-      <h3>📍 ¿Te encuentras en este lugar?</h3>
-      <div class="modal-sub">Elige tu ubicación o añade una nueva si estás en el local de enfrente o de al lado.</div>
+      <h3>📍 Esta es tu ubicación · 🏠 Home</h3>
+      <div class="modal-sub">Elige tu lugar o añade uno nuevo si estás en el local de enfrente o de al lado.</div>
+      <div class="bubble-big-note">
+        ℹ️ Estas ubicaciones son de otros clientes que han pedido en Doña GELOS.
+      </div>
       <div id="nearbyModalOptions"></div>
       <button type="button" class="modal-opt new-loc" id="btnUseNewLocation">
         <span>➕ Añadir negocio / oficina / casa</span>
@@ -130,6 +154,7 @@
     let payMethod = "efectivo";
     let wantsTip = false;
     let forceNewPin = false;
+    let isExtraOrder = false;
     const store = window.RutaGoStore;
 
     function toast(msg) {
@@ -139,7 +164,7 @@
       setTimeout(() => t.classList.add("hidden"), 2500);
     }
 
-    $("modeBadge").textContent = window.RUTAGO_FIREBASE_ENABLED ? "Nube en vivo" : "v15 Local";
+    $("modeBadge").textContent = window.RUTAGO_FIREBASE_ENABLED ? "Nube en vivo" : "v15.2 Local";
     store.subscribeCloud(() => {});
 
     const savedBiz = localStorage.getItem("rutago_cli_biz");
@@ -213,7 +238,10 @@
       const biz = $("businessName").value.trim();
       const rec = $("recipientName").value.trim();
       const tip = wantsTip ? Number($("tipAmount").value || 0) : 0;
-      const note = $("orderNote").value.trim();
+      const rawNote = $("orderNote").value.trim();
+      const note = isExtraOrder
+        ? (rawNote ? `[PEDIDO EXTRA] ${rawNote}` : "[PEDIDO EXTRA] Pedido posterior al corte principal")
+        : rawNote;
       if (!biz || !rec) { toast("Escribe el nombre del lugar y a nombre de quién va."); return; }
       localStorage.setItem("rutago_cli_biz", biz);
       localStorage.setItem("rutago_cli_rec", rec);
@@ -231,27 +259,44 @@
       const orders = store.getJSON(store.KEYS.ORDERS, []);
       orders.push({
         id: "ord_" + Date.now(), createdAt: Date.now(), businessName: biz, recipientName: rec,
-        amount: 0, payMethod, tip, note, pendingNote: "",
+        amount: 0, payMethod, tip, note, pendingNote: isExtraOrder ? "Pedido extra (puede retrasarse)" : "",
         lat: useCoords.lat, lng: useCoords.lng, status: "nuevo", driver: null
       });
       store.setJSON(store.KEYS.ORDERS, orders);
 
       $("successMsg").textContent = `${biz} · Para: ${rec} · Pago: ${payMethod.toUpperCase()}${tip > 0 ? " · Propina: $" + tip : ""}`;
       $("formWrap").classList.add("hidden");
+      $("closedCard").classList.add("hidden");
       $("successCard").classList.remove("hidden");
       toast("Tu pedido se ha realizado");
     });
 
+    function openExtraForm() {
+      isExtraOrder = true;
+      $("extraNotice").classList.remove("hidden");
+      $("orderNote").value = "";
+      $("successCard").classList.add("hidden");
+      $("closedCard").classList.add("hidden");
+      $("formWrap").classList.remove("hidden");
+      $("recipientName").focus();
+      toast("Formulario de pedido extra listo");
+    }
+
+    $("btnExtraOrder").addEventListener("click", openExtraForm);
+    $("btnOpenExtraFromClosed").addEventListener("click", openExtraForm);
+
     $("btnBackOrder").addEventListener("click", () => {
       $("successCard").classList.add("hidden");
-      $("formWrap").classList.remove("hidden");
+      $("closedCard").classList.remove("hidden");
     });
 
     $("btnFinishOrder").addEventListener("click", () => {
+      isExtraOrder = false;
+      $("extraNotice").classList.add("hidden");
       $("orderNote").value = "";
-      $("successCard").classList.add("hidden");
+      $("closedCard").classList.add("hidden");
       $("formWrap").classList.remove("hidden");
-      toast("Listo para otro pedido");
+      toast("Listo para un nuevo pedido");
     });
   </script>
 </body>
