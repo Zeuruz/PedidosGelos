@@ -1,4 +1,4 @@
-// RutaGo v12 · Configuración centralizada de Firebase
+// RutaGo v12.1 · Configuración centralizada de Firebase
 // Mientras FIREBASE_ENABLED sea false, todo funciona en modo local (offline/prueba) sin errores.
 // Cuando quieras conectar la nube en tiempo real, pega tus datos de Firebase aquí y cambia a true.
 

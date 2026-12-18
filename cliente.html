@@ -3,9 +3,35 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>RutaGo v12 · Enviar Pedido</title>
+  <title>RutaGo v12.1 · Enviar Pedido</title>
   <link rel="stylesheet" href="./styles.css" />
   <script src="./firebase-config.js"></script>
+  <style>
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 200;
+    }
+    .modal-bubble {
+      width: 100%; max-width: 400px; background: #161b26;
+      border: 1px solid rgba(96, 165, 250, 0.45); border-radius: 20px;
+      padding: 18px; box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+    }
+    .modal-bubble h3 { font-size: 16px; margin-bottom: 6px; }
+    .modal-sub { font-size: 12px; color: #9aa6bd; margin-bottom: 12px; line-height: 1.4; }
+    .modal-opt {
+      width: 100%; text-align: left; padding: 11px 12px; border-radius: 12px;
+      border: 1px solid rgba(52, 211, 153, 0.4); background: rgba(52, 211, 153, 0.1);
+      color: #f3f6fb; margin-bottom: 8px; cursor: pointer; font-size: 14px; font-weight: 700;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .modal-opt.new-loc {
+      border-color: rgba(96, 165, 250, 0.45); background: rgba(96, 165, 250, 0.12);
+      flex-direction: column; align-items: flex-start; gap: 2px;
+    }
+    .muted-paren { font-size: 11px; color: rgba(243, 246, 251, 0.55); font-weight: 400; }
+  </style>
 </head>
 <body>
   <div class="page-wrap">
@@ -73,6 +99,20 @@
     </div>
   </div>
 
+  <!-- Burbuja modal para ubicaciones cercanas -->
+  <div id="nearbyModal" class="modal-backdrop hidden">
+    <div class="modal-bubble">
+      <h3>📍 ¿Quieres usar esta ubicación?</h3>
+      <div class="modal-sub">Detectamos lugares guardados muy cerca de ti. Elige el correcto o añade tu ubicación actual como un negocio nuevo.</div>
+      <div id="nearbyModalOptions"></div>
+      <button type="button" class="modal-opt new-loc" id="btnUseNewLocation">
+        <span>➕ Añadir ubicación actual</span>
+        <span class="muted-paren">(negocio o ubicación nueva distinta)</span>
+      </button>
+      <button type="button" class="btn btn-ghost btn-sm" style="width:100%;margin-top:4px;" id="btnCloseNearbyModal">Cerrar</button>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
 
   <script>
@@ -80,6 +120,7 @@
     let coords = null;
     let payMethod = "efectivo";
     let wantsTip = false;
+    let forceNewPin = false;
     const store = window.RutaGoStore;
 
     function toast(msg) {
@@ -104,6 +145,7 @@
       $("gpsStatus").textContent = "Obteniendo tu ubicación exacta...";
       navigator.geolocation.getCurrentPosition((pos) => {
         coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        forceNewPin = false;
         $("gpsStatus").textContent = `Ubicación lista: ${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`;
         showNearbyBusinesses();
       }, () => {
@@ -120,16 +162,47 @@
         box.classList.add("hidden");
         return;
       }
-      box.innerHTML = `<div class="sub">Negocios cercanos detectados (toca para seleccionar):</div>` +
+
+      box.innerHTML = `<div class="sub">Lugares cercanos detectados:</div>` +
         nearby.map(p => `<div class="nearby-item" data-name="${p.name}"><span>🏢 ${p.name}</span><span class="pill ok">Usar</span></div>`).join("");
       box.classList.remove("hidden");
       box.querySelectorAll(".nearby-item").forEach(el => {
         el.addEventListener("click", () => {
           $("businessName").value = el.dataset.name;
+          forceNewPin = false;
           toast("Negocio seleccionado: " + el.dataset.name);
         });
       });
+
+      const opts = $("nearbyModalOptions");
+      opts.innerHTML = nearby.map(p =>
+        `<button type="button" class="modal-opt" data-name="${p.name}">
+          <span>🏢 ${p.name}</span>
+          <span class="pill ok">Usar</span>
+        </button>`
+      ).join("");
+      opts.querySelectorAll(".modal-opt").forEach(btn => {
+        btn.addEventListener("click", () => {
+          $("businessName").value = btn.dataset.name;
+          forceNewPin = false;
+          $("nearbyModal").classList.add("hidden");
+          toast("Usando ubicación: " + btn.dataset.name);
+        });
+      });
+      $("nearbyModal").classList.remove("hidden");
     }
+
+    $("btnUseNewLocation").addEventListener("click", () => {
+      forceNewPin = true;
+      $("businessName").value = "";
+      $("businessName").focus();
+      $("nearbyModal").classList.add("hidden");
+      toast("Escribe el nombre del nuevo negocio o lugar");
+    });
+
+    $("btnCloseNearbyModal").addEventListener("click", () => {
+      $("nearbyModal").classList.add("hidden");
+    });
 
     document.querySelectorAll("#payMethods .seg-btn").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -170,7 +243,9 @@
       const useCoords = coords || { lat: window.DONA_GELOS_BASE.lat, lng: window.DONA_GELOS_BASE.lng };
 
       const pins = store.getJSON(store.KEYS.PINS, []);
-      const exists = pins.find(p => p.name.toLowerCase() === biz.toLowerCase() || store.haversineMeters(useCoords.lat, useCoords.lng, p.lat, p.lng) <= 60);
+      const exists = forceNewPin
+        ? pins.find(p => p.name.toLowerCase() === biz.toLowerCase())
+        : pins.find(p => p.name.toLowerCase() === biz.toLowerCase() || store.haversineMeters(useCoords.lat, useCoords.lng, p.lat, p.lng) <= 60);
       if (!exists) {
         pins.push({ id: "pin_" + Date.now(), name: biz, lat: useCoords.lat, lng: useCoords.lng, icon: "🏢" });
         store.setJSON(store.KEYS.PINS, pins);
