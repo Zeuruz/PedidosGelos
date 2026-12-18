@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>RutaGo v15.2 · Caja Doña GELOS</title>
+  <title>RutaGo v15.3 · Caja Doña GELOS</title>
   <meta name="theme-color" content="#0d0f14" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -20,7 +20,7 @@
     <div class="topbar">
       <div>
         <h1>🧾 Caja · Doña GELOS</h1>
-        <div class="sub">RutaGo v15.2 · Montos, bolsas y pendientes</div>
+        <div class="sub">RutaGo v15.3 · Montos, bolsas y pendientes</div>
       </div>
       <button class="btn btn-ghost btn-sm" id="btnRefresh">↻ Actualizar</button>
     </div>
@@ -99,9 +99,14 @@
               ${o.status==='rotulado' ? '↩ Quitar marca' : '✅ Marcado en bolsa'}
             </button>
           </div>
-          <button class="btn btn-warn btn-sm" style="width:100%;margin-top:6px;" onclick="createSecondOrder('${o.id}')">
-            + 2da entrega / cobro aparte
-          </button>
+          <div class="grid-2" style="margin-top:6px;">
+            <button class="btn btn-warn btn-sm" style="width:100%;" onclick="createSecondOrder('${o.id}')">
+              + 2da entrega / cobro aparte
+            </button>
+            <button class="btn btn-ghost btn-sm" style="width:100%;" onclick="archiveToHistory('${o.id}')">
+              📁 Pasar a Historial
+            </button>
+          </div>
         </div>
       `).join("");
     }
@@ -181,6 +186,31 @@
       toast("2da entrega creada en cola con cobro aparte");
       render();
     };
+
+        window.archiveToHistory = (id) => {
+      const orders = store.getJSON(store.KEYS.ORDERS, []);
+      const target = orders.find(o => o.id === id);
+      if (!target) return;
+      const remaining = orders.filter(o => o.id !== id);
+      const hist = store.getJSON(store.KEYS.HISTORY, []);
+      const ts = Date.now();
+      hist.push({
+        ...target,
+        status: "archivado",
+        archivedAt: ts,
+        deliveredAt: target.deliveredAt || ts,
+        dateStr: dateKey(target.createdAt || ts)
+      });
+      store.setJSON(store.KEYS.HISTORY, hist);
+      store.setJSON(store.KEYS.ORDERS, remaining);
+      toast("Registro movido al Historial de Caja");
+      render();
+    };
+
+    function dateKey(ts) {
+      const d = new Date(ts);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
 
     $("btnRefresh").addEventListener("click", render);
     store.subscribeCloud(render);

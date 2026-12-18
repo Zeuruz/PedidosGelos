@@ -29,6 +29,11 @@ function dateKey(ts) {
   return `${y}-${m}-${day}`;
 }
 
+function fmtTime(ts) {
+  if (!ts) return "";
+  return new Date(ts).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+}
+
 function fmtDateTime(ts) {
   if (!ts) return "";
   return new Date(ts).toLocaleString("es-MX", {
@@ -90,13 +95,42 @@ $("btnWifiSync").addEventListener("click", () => {
   renderAll();
 });
 
+window.moveOrderToHistory = (ev, id) => {
+  ev.stopPropagation();
+  const orders = store.getJSON(store.KEYS.ORDERS, []);
+  const target = orders.find(o => o.id === id);
+  if (!target) return;
+  const remaining = orders.filter(o => o.id !== id);
+  const hist = store.getJSON(store.KEYS.HISTORY, []);
+  const ts = Date.now();
+  hist.push({
+    ...target,
+    status: "archivado",
+    driver: target.driver || currentDriver,
+    archivedAt: ts,
+    deliveredAt: target.deliveredAt || ts,
+    dateStr: dateKey(target.createdAt || ts)
+  });
+  store.setJSON(store.KEYS.HISTORY, hist);
+  store.setJSON(store.KEYS.ORDERS, remaining);
+  selectedIds.delete(id);
+  toast("Pedido movido al Historial");
+  renderAll();
+};
+
 function renderQueue() {
-  const orders = store.getJSON(store.KEYS.ORDERS, [])
-    .filter(o => o.status === "nuevo" || o.status === "rotulado")
+  const today = dateKey(Date.now());
+  const allOrders = store.getJSON(store.KEYS.ORDERS, []);
+  const orders = allOrders
+    .filter(o => {
+      if (!(o.status === "nuevo" || o.status === "rotulado")) return false;
+      const d = dateKey(o.createdAt || Date.now());
+      return d === today || o.status === "rotulado";
+    })
     .sort((a, b) => a.createdAt - b.createdAt);
   const el = $("queueList");
   if (orders.length === 0) {
-    el.innerHTML = `<div class="sub">No hay pedidos pendientes en Doña GELOS.</div>`;
+    el.innerHTML = `<div class="sub">No hay pedidos pendientes hoy en Doña GELOS.</div>`;
     return;
   }
   el.innerHTML = orders.map(o => `
@@ -106,11 +140,14 @@ function renderQueue() {
         <span class="pill ${o.status==='rotulado'?'ok':'warn'}">${o.status.toUpperCase()}</span>
       </div>
       <div class="order-meta">
-        Para: <strong>${o.recipientName}</strong> · $${o.amount || 0} · ${o.payMethod.toUpperCase()}
+        🕒 <strong>${fmtTime(o.createdAt)}</strong> · Para: <strong>${o.recipientName}</strong> · $${o.amount || 0} · ${o.payMethod.toUpperCase()}
         ${o.tip > 0 ? ` · Propina: $${o.tip}` : ''}
         ${o.note ? `<br/>📝 ${o.note}` : ''}
       </div>
       ${o.pendingNote ? `<div class="pending-glow">⚠️ PENDIENTE: ${o.pendingNote}</div>` : ''}
+      <div style="margin-top:8px;display:flex;justify-content:flex-end;">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="moveOrderToHistory(event, '${o.id}')">📁 Pasar a Historial</button>
+      </div>
     </div>
   `).join("");
 }
@@ -157,7 +194,7 @@ function renderRoute() {
         <span class="pill">$${o.amount || 0}</span>
       </div>
       <div class="order-meta">
-        Para: <strong>${o.recipientName}</strong> · ${o.payMethod.toUpperCase()}${o.tip > 0 ? ` · Propina: $${o.tip}` : ''}
+        🕒 <strong>${fmtTime(o.createdAt)}</strong> · Para: <strong>${o.recipientName}</strong> · ${o.payMethod.toUpperCase()}${o.tip > 0 ? ` · Propina: $${o.tip}` : ''}
         ${o.note ? `<br/>📝 ${o.note}` : ''}
       </div>
       ${o.pendingNote ? `<div class="pending-glow">⚠️ PENDIENTE: ${o.pendingNote}</div>` : ''}
