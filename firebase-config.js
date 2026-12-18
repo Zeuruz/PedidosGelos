@@ -1,4 +1,4 @@
-// RutaGo v13 · Configuración centralizada de Firebase
+// RutaGo v14.1 Universal · Configuración centralizada de Firebase
 // Mientras FIREBASE_ENABLED sea false, todo funciona en modo local (offline/prueba) sin errores.
 // Cuando quieras conectar la nube en tiempo real, pega tus datos de Firebase aquí y cambia a true.
 
@@ -27,6 +27,8 @@ window.RutaGoStore = {
     PINS: "rutago_v12_pins",
     ORDERS: "rutago_v12_orders",
     ROUTES: "rutago_v12_routes",
+    HISTORY: "rutago_v14_history",
+    DRIVERS: "rutago_v14_drivers",
     DRIVER: "rutago_v12_driver"
   },
   getJSON(key, fallback) {

@@ -2,8 +2,16 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>RutaGo v13 · Enviar Pedido</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>RutaGo v14.1 · Enviar Pedido</title>
+  <meta name="theme-color" content="#0d0f14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="RutaGo" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="stylesheet" href="./styles.css" />
   <script src="./firebase-config.js"></script>
   <style>
@@ -40,7 +48,7 @@
         <h1>📍 Registrar mi pedido</h1>
         <div class="sub">Doña GELOS · Envío directo al repartidor</div>
       </div>
-      <span class="pill" id="modeBadge">Local</span>
+      <span class="pill" id="modeBadge">v14.1 Local</span>
     </div>
 
     <div class="card">
@@ -96,7 +104,6 @@
     </div>
   </div>
 
-  <!-- Burbuja modal para ubicaciones cercanas -->
   <div id="nearbyModal" class="modal-backdrop hidden">
     <div class="modal-bubble">
       <h3>📍 ¿Te encuentras en este lugar?</h3>
@@ -127,7 +134,7 @@
       setTimeout(() => t.classList.add("hidden"), 2500);
     }
 
-    $("modeBadge").textContent = window.RUTAGO_FIREBASE_ENABLED ? "Nube en vivo" : "v13 Local";
+    $("modeBadge").textContent = window.RUTAGO_FIREBASE_ENABLED ? "Nube en vivo" : "v14.1 Local";
 
     const savedBiz = localStorage.getItem("rutago_cli_biz");
     const savedRec = localStorage.getItem("rutago_cli_rec");

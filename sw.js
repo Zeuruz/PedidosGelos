@@ -1,4 +1,4 @@
-const CACHE_NAME = "rutago-v13-shell";
+const CACHE_NAME = "rutago-v14-1-shell";
 const ASSETS = [
   "./",
   "./index.html",

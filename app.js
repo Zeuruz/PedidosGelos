@@ -1,7 +1,14 @@
 const $ = id => document.getElementById(id);
 const store = window.RutaGoStore;
 let selectedIds = new Set();
-let currentDriver = localStorage.getItem(store.KEYS.DRIVER) || "Principal";
+
+function getDrivers() {
+  const list = store.getJSON(store.KEYS.DRIVERS, ["Carlos", "Adrián"]);
+  return Array.isArray(list) && list.length ? list : ["Carlos", "Adrián"];
+}
+
+let currentDriver = localStorage.getItem(store.KEYS.DRIVER) || getDrivers()[0];
+if (!getDrivers().includes(currentDriver)) currentDriver = getDrivers()[0];
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
@@ -14,23 +21,65 @@ function toast(msg) {
   setTimeout(() => t.classList.add("hidden"), 2800);
 }
 
-function setDriver(name) {
+function dateKey(ts) {
+  const d = new Date(ts);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function fmtDateTime(ts) {
+  if (!ts) return "";
+  return new Date(ts).toLocaleString("es-MX", {
+    day: "2-digit", month: "2-digit", year: "numeric",
+    hour: "2-digit", minute: "2-digit"
+  });
+}
+
+function renderDrivers() {
+  const drivers = getDrivers();
+  const wrap = $("driversList");
+  wrap.innerHTML = drivers.map(name =>
+    `<button type="button" class="seg-btn ${name === currentDriver ? 'active' : ''}" onclick="setDriver('${name.replace(/'/g, "\'")}')">👤 ${name}</button>`
+  ).join("") + `<button type="button" class="seg-btn" onclick="addDriver()">➕ Repartidor</button>`;
+
+  const sel = $("histDriverFilter");
+  const prev = sel.value || "todos";
+  sel.innerHTML = `<option value="todos">👤 Todos</option>` +
+    drivers.map(d => `<option value="${d}">${d}</option>`).join("");
+  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+}
+
+window.setDriver = (name) => {
   currentDriver = name;
   localStorage.setItem(store.KEYS.DRIVER, name);
   $("driverName").textContent = name;
-  $("drvMain").classList.toggle("active", name === "Principal");
-  $("drvAdrian").classList.toggle("active", name === "Adrián");
+  renderDrivers();
   renderAll();
-}
+};
 
-$("drvMain").addEventListener("click", () => setDriver("Principal"));
-$("drvAdrian").addEventListener("click", () => setDriver("Adrián"));
+window.addDriver = () => {
+  const name = prompt("Nombre del nuevo repartidor:");
+  if (!name || !name.trim()) return;
+  const clean = name.trim();
+  const drivers = getDrivers();
+  if (!drivers.includes(clean)) {
+    drivers.push(clean);
+    store.setJSON(store.KEYS.DRIVERS, drivers);
+  }
+  setDriver(clean);
+  toast("Repartidor agregado: " + clean);
+};
 
 document.querySelectorAll(".tab-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
-    ["tabQueue", "tabRoute", "tabAccounts"].forEach(id => $(id).classList.toggle("hidden", id !== btn.dataset.tab));
+    ["tabQueue", "tabRoute", "tabAccounts", "tabHistory"].forEach(id =>
+      $(id).classList.toggle("hidden", id !== btn.dataset.tab)
+    );
+    if (btn.dataset.tab === "tabHistory") renderHistory();
   });
 });
 
@@ -164,10 +213,9 @@ window.markDelivered = (id) => {
       const expected = Number(o.amount || 0);
       if (expected > 0 && Math.abs(sum - expected) > 0.01) {
         const diff = expected - sum;
-        const msg = diff > 0
-          ? `Descuadre: faltan $${diff.toFixed(2)} para completar los $${expected.toFixed(2)} del pedido.`
-          : `Descuadre: sobran $${Math.abs(diff).toFixed(2)} respecto a los $${expected.toFixed(2)} del pedido.`;
-        toast(msg);
+        toast(diff > 0
+          ? `Descuadre: faltan $${diff.toFixed(2)} para completar los $${expected.toFixed(2)}.`
+          : `Descuadre: sobran $${Math.abs(diff).toFixed(2)} respecto a los $${expected.toFixed(2)}.`);
         return;
       }
       o.payBreakdown = { efectivo: cash, terminal: term, transferencia: trans };
@@ -176,6 +224,7 @@ window.markDelivered = (id) => {
     }
 
     o.status = "entregado";
+    o.deliveredAt = Date.now();
     store.setJSON(store.KEYS.ORDERS, orders);
     toast("Entrega confirmada y registrada en Cuentas");
     renderAll();
@@ -184,17 +233,45 @@ window.markDelivered = (id) => {
 
 $("btnFinishRoute").addEventListener("click", () => {
   if (!confirm("¿Seguro que quieres cerrar la vuelta actual en Doña GELOS?")) return;
-  if (!confirm("Doble verificación: ¿confirmas que ya revisaste tus entregas?")) return;
-  toast("Vuelta cerrada en Doña GELOS");
-  document.querySelector('[data-tab="tabAccounts"]').click();
+  if (!confirm("Doble verificación: se archivarán tus entregas en Historial y tu cuenta quedará en cero.")) return;
+
+  const orders = store.getJSON(store.KEYS.ORDERS, []);
+  const toArchive = orders.filter(o => o.status === "entregado" && o.driver === currentDriver);
+  const remaining = orders.filter(o => !(o.status === "entregado" && o.driver === currentDriver));
+
+  if (toArchive.length > 0) {
+    const hist = store.getJSON(store.KEYS.HISTORY, []);
+    const closedAt = Date.now();
+    toArchive.forEach(o => {
+      hist.push({
+        ...o,
+        archivedAt: closedAt,
+        dateStr: dateKey(o.deliveredAt || o.createdAt || closedAt)
+      });
+    });
+    store.setJSON(store.KEYS.HISTORY, hist);
+    store.setJSON(store.KEYS.ORDERS, remaining);
+    toast(`Vuelta cerrada: ${toArchive.length} entregas archivadas en Historial`);
+  } else {
+    toast("No había entregas marcadas para archivar");
+  }
+
+  document.querySelector('[data-tab="tabHistory"]').click();
   renderAll();
 });
 
-function renderAccounts() {
-  const delivered = store.getJSON(store.KEYS.ORDERS, [])
-    .filter(o => o.status === "entregado" && o.driver === currentDriver);
+$("btnClearTests").addEventListener("click", () => {
+  if (!confirm("¿Borrar todos los pedidos de prueba actuales?")) return;
+  if (!confirm("Doble verificación: esto limpia Cola, Mi Ruta y Cuentas. Tus pines y repartidores se conservan.")) return;
+  store.setJSON(store.KEYS.ORDERS, []);
+  selectedIds.clear();
+  toast("Pedidos de prueba eliminados");
+  renderAll();
+});
+
+function sumOrders(list) {
   let cash = 0, term = 0, trans = 0, mixedUnassigned = 0, tips = 0;
-  delivered.forEach(o => {
+  list.forEach(o => {
     const a = Number(o.amount || 0);
     tips += Number(o.tip || 0);
     if (o.payMethod === "efectivo") cash += a;
@@ -210,22 +287,115 @@ function renderAccounts() {
       }
     }
   });
-  const total = cash + term + trans + mixedUnassigned;
+  return { cash, term, trans, mixedUnassigned, tips, total: cash + term + trans + mixedUnassigned };
+}
+
+function renderAccounts() {
+  const delivered = store.getJSON(store.KEYS.ORDERS, [])
+    .filter(o => o.status === "entregado" && o.driver === currentDriver);
+  const s = sumOrders(delivered);
   $("accountsSummary").innerHTML = `
-    Entregados: <strong>${delivered.length}</strong><br/>
-    💵 Efectivo: <strong>$${cash}</strong><br/>
-    💳 Tarjeta/Terminal: <strong>$${term}</strong><br/>
-    📲 Transferencia: <strong>$${trans}</strong><br/>
-    ${mixedUnassigned > 0 ? `🔀 Mixto sin desglosar: <strong>$${mixedUnassigned}</strong><br/>` : ''}
-    📊 Total pedidos: <strong>$${total}</strong><br/>
-    ⭐ Propinas (aparte): <strong>$${tips}</strong>
+    Entregados (sin archivar): <strong>${delivered.length}</strong><br/>
+    💵 Efectivo: <strong>$${s.cash}</strong><br/>
+    💳 Tarjeta/Terminal: <strong>$${s.term}</strong><br/>
+    📲 Transferencia: <strong>$${s.trans}</strong><br/>
+    ${s.mixedUnassigned > 0 ? `🔀 Mixto sin desglosar: <strong>$${s.mixedUnassigned}</strong><br/>` : ''}
+    📊 Total pedidos: <strong>$${s.total}</strong><br/>
+    ⭐ Propinas (aparte): <strong>$${s.tips}</strong>
   `;
 }
 
+function getFilteredHistory() {
+  const hist = store.getJSON(store.KEYS.HISTORY, []);
+  const dateF = $("histDateFilter").value;
+  const drvF = $("histDriverFilter").value;
+  const today = dateKey(Date.now());
+  const yest = dateKey(Date.now() - 86400000);
+
+  return hist.filter(o => {
+    const d = o.dateStr || dateKey(o.deliveredAt || o.createdAt || Date.now());
+    if (dateF === "hoy" && d !== today) return false;
+    if (dateF === "ayer" && d !== yest) return false;
+    if (drvF !== "todos" && o.driver !== drvF) return false;
+    return true;
+  }).sort((a, b) => (b.deliveredAt || b.createdAt) - (a.deliveredAt || a.createdAt));
+}
+
+function renderHistory() {
+  const list = getFilteredHistory();
+  const s = sumOrders(list);
+  $("historySummary").innerHTML =
+    `Entregas: <strong>${list.length}</strong> · 💵 $${s.cash} · 💳 $${s.term} · 📲 $${s.trans} · Total: <strong>$${s.total}</strong> · ⭐ Propinas: $${s.tips}`;
+
+  const wrap = $("historyList");
+  if (list.length === 0) {
+    wrap.innerHTML = `<div class="sub">No hay entregas archivadas para este filtro.</div>`;
+    return;
+  }
+  wrap.innerHTML = list.map(o => `
+    <div class="order-card done">
+      <div class="order-head">
+        <span class="order-title">🏢 ${o.businessName}</span>
+        <span class="pill ok">$${o.amount || 0}</span>
+      </div>
+      <div class="order-meta">
+        👤 <strong>${o.driver || "Sin asignar"}</strong> · Para: ${o.recipientName}<br/>
+        🕒 ${fmtDateTime(o.deliveredAt || o.createdAt)} · ${o.payMethod.toUpperCase()}
+        ${o.tip > 0 ? ` · Propina: $${o.tip}` : ''}
+        ${o.note ? `<br/>📝 ${o.note}` : ''}
+      </div>
+    </div>
+  `).join("");
+}
+
+$("histDateFilter").addEventListener("change", renderHistory);
+$("histDriverFilter").addEventListener("change", renderHistory);
+
+$("btnExportCSV").addEventListener("click", () => {
+  const list = getFilteredHistory();
+  if (list.length === 0) {
+    toast("No hay datos para exportar en este filtro.");
+    return;
+  }
+  const headers = ["Fecha", "Repartidor", "Negocio", "Cliente", "Monto", "MetodoPago", "Efectivo", "Tarjeta", "Transferencia", "Propina", "Nota", "Pendiente"];
+  const rows = list.map(o => {
+    const cash = o.payMethod === "efectivo" ? o.amount : (o.payBreakdown?.efectivo || 0);
+    const term = o.payMethod === "terminal" ? o.amount : (o.payBreakdown?.terminal || 0);
+    const trans = o.payMethod === "transferencia" ? o.amount : (o.payBreakdown?.transferencia || 0);
+    return [
+      fmtDateTime(o.deliveredAt || o.createdAt),
+      o.driver || "",
+      o.businessName || "",
+      o.recipientName || "",
+      o.amount || 0,
+      o.payMethod || "",
+      cash, term, trans,
+      o.tip || 0,
+      (o.note || "").replace(/"/g, '""'),
+      (o.pendingNote || "").replace(/"/g, '""')
+    ].map(v => `"${v}"`).join(",");
+  });
+  const csv = [headers.join(","), ...rows].join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `rutago-reporte-${$("histDateFilter").value}-${dateKey(Date.now())}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast("Reporte CSV exportado");
+});
+
 function renderAll() {
+  renderDrivers();
   renderQueue();
   renderRoute();
   renderAccounts();
+  renderHistory();
 }
 
-setDriver(currentDriver);
+renderDrivers();
+$("driverName").textContent = currentDriver;
+renderAll();

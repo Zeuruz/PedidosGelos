@@ -2,8 +2,16 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RutaGo v13 · Caja Doña GELOS</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>RutaGo v14.1 · Caja Doña GELOS</title>
+  <meta name="theme-color" content="#0d0f14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="RutaGo" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="stylesheet" href="./styles.css" />
   <script src="./firebase-config.js"></script>
 </head>
@@ -12,9 +20,20 @@
     <div class="topbar">
       <div>
         <h1>🧾 Caja · Doña GELOS</h1>
-        <div class="sub">RutaGo v13 · Montos, bolsas y pendientes</div>
+        <div class="sub">RutaGo v14.1 · Montos, bolsas y pendientes</div>
       </div>
       <button class="btn btn-ghost btn-sm" id="btnRefresh">↻ Actualizar</button>
+    </div>
+
+    <div class="callout-yellow-glow">
+      <strong>⚠️ RECUERDA ANOTAR:</strong>
+      Total del ticket ($ MXN), método de pago real y si queda algún producto pendiente.<br/>
+      <em>Ej: "Queda pendiente 1 burrito de deshebrada".</em>
+    </div>
+
+    <div class="callout-blue-glow">
+      <strong>ℹ️ REPARTIDOR EXTERNO:</strong>
+      Algunos de los pedidos los realizó el repartidor que <u>no está usando esta aplicación</u>. Selecciona y marca únicamente los que tienes en mano con tus datos y nombre.
     </div>
 
     <div class="card">
